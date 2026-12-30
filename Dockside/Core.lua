@@ -1,0 +1,238 @@
+-- Connects Dockside to the game: where you are, messages, the alert and /dock.
+local _, ns = ...
+
+local DOCK_RANGE = 150 -- yards
+local ASK_EVERY = 180
+local ALERT_AT = 30
+local CLOCK_SETTLE_SECONDS = 2
+
+local store
+local nearPort        -- the port you're standing at
+local shownPort       -- the port in the window; nearPort unless /dock changed it
+local override        -- "show" or "hide" after /dock, until you reach or leave a dock
+local debugging = false
+local listening = {}  -- message prefixes we handle
+local askedAt = {}    -- prefix -> when we last asked
+local lastSeconds = {} -- boat -> seconds to arrival at the last check
+
+local function say(text)
+    print("Dockside: " .. text)
+end
+
+-- The game can hand addons "secret" values that error when used.
+function ns.Readable(value)
+    if value == nil then return false end
+    return not (issecretvalue and issecretvalue(value))
+end
+
+-- Server time only comes in whole seconds. The largest gap to GetTime() is seen
+-- just after it ticks over, which gives the fraction.
+local clockOffset
+function ns.Now()
+    local offset = GetServerTime() - GetTime()
+    if not clockOffset or offset > clockOffset then clockOffset = offset end
+    return GetTime() + clockOffset
+end
+
+local function position()
+    if not UnitPosition then return end
+    local x, y, _, map = UnitPosition("player")
+    if ns.Readable(x) and ns.Readable(y) and ns.Readable(map) then return x, y, map end
+end
+
+local function nearestPort(range)
+    local x, y, map = position()
+    if not x then return end
+    local port, best = nil, range and range * range or math.huge
+    for _, route in pairs(ns.ROUTES) do
+        for _, stop in ipairs(route.stops) do
+            local dx, dy = stop.x - x, stop.y - y
+            local distance = dx * dx + dy * dy
+            if stop.map == map and distance <= best then port, best = stop.port, distance end
+        end
+    end
+    return port
+end
+
+-- Every later stop, so a three-stop boat shows both places it goes.
+local function destination(route, stopIndex)
+    local names = {}
+    for i = 1, #route.stops - 1 do
+        names[i] = ns.Schedule.NextStop(route, stopIndex + i - 1).name
+    end
+    return table.concat(names, ", ")
+end
+
+local function rowsFor(port)
+    local rows, now = {}, ns.Now()
+    for id, route in pairs(ns.ROUTES) do
+        for stopIndex, stop in ipairs(route.stops) do
+            if stop.port == port then
+                local best = store:Best(id, now)
+                rows[#rows + 1] = {
+                    routeId = id, stopIndex = stopIndex, destination = destination(route, stopIndex),
+                    status = best and ns.Schedule.Status(route, stopIndex, best.start, now, best.loop) or nil,
+                    source = best and best.source, disputed = best and best.disputed or false,
+                    unverified = route.unverified, canMark = port == nearPort,
+                }
+            end
+        end
+    end
+    table.sort(rows, function(a, b) return a.destination < b.destination end)
+    return rows
+end
+
+-- The port to show, or nil to hide the window, and its boats.
+function ns.GetRows()
+    if not shownPort then return nil, {} end
+    return shownPort, rowsFor(shownPort)
+end
+
+local function refreshWindow()
+    if ns.window then ns.window:Refresh() end
+end
+
+function ns.MarkDocked(routeId, stopIndex)
+    store:SetOwn(routeId, stopIndex, ns.Now())
+    refreshWindow()
+end
+
+local function updatePort()
+    local port = nearestPort(DOCK_RANGE)
+    if port ~= nearPort then
+        nearPort, override, lastSeconds = port, nil, {}
+    end
+    if override == "hide" then
+        shownPort = nil
+    elseif override == "show" then
+        shownPort = nearPort or nearestPort()
+    else
+        shownPort = nearPort
+    end
+end
+
+local function send(request)
+    local channels = {}
+    if IsInRaid() then
+        channels[1] = "RAID"
+    elseif IsInGroup() then
+        channels[1] = "PARTY"
+    end
+    if IsInGuild() then channels[#channels + 1] = "GUILD" end
+    channels[#channels + 1] = "YELL"
+    for _, channel in ipairs(channels) do
+        pcall(C_ChatInfo.SendAddonMessage, request.prefix, request.text, channel)
+    end
+end
+
+local function askForMissing(rows)
+    if IsInInstance() then return end
+    local now = GetTime()
+    for _, request in ipairs(ns.Messages.Requests()) do
+        local wanted = false
+        for _, row in ipairs(rows) do
+            if not row.status and ns.ROUTES[row.routeId][request.flag] then wanted = true end
+        end
+        local last = askedAt[request.prefix]
+        if wanted and (not last or now - last >= ASK_EVERY) then
+            askedAt[request.prefix] = now
+            send(request)
+        end
+    end
+end
+
+local function checkAlerts(rows)
+    for _, row in ipairs(rows) do
+        local seconds = row.status and not row.status.docked and row.status.seconds or nil
+        local key = row.routeId .. ":" .. row.stopIndex
+        local before = lastSeconds[key]
+        if ns.settings.alert and seconds and before and before > ALERT_AT and seconds <= ALERT_AT then
+            say(row.destination .. " boat arrives in 30 seconds")
+            PlaySound(SOUNDKIT.ALARM_CLOCK_WARNING_3 or 12889)
+        end
+        lastSeconds[key] = seconds
+    end
+end
+
+local function tick()
+    updatePort()
+    if nearPort then
+        local rows = rowsFor(nearPort)
+        askForMissing(rows)
+        checkAlerts(rows)
+    end
+    refreshWindow()
+end
+
+local function onAddonMessage(prefix, text, channel, sender)
+    if not (ns.Readable(prefix) and ns.Readable(text) and ns.Readable(channel) and ns.Readable(sender)) then return end
+    if not listening[prefix] or sender:match("^[^-]+") == UnitName("player") then return end
+    local now = ns.Now()
+    local sightings, used = ns.Messages.Decode(prefix, text, now), 0
+    for _, s in ipairs(sightings) do
+        if store:SetHeard(s.routeId, s.start, s.observed, s.source, now) then used = used + 1 end
+    end
+    if debugging then
+        say(("%s from %s over %s: %d sightings, %d used"):format(prefix, sender, channel, #sightings, used))
+    end
+    if used > 0 then refreshWindow() end
+end
+
+local function onSlash(text)
+    text = text:lower():match("^%s*(.-)%s*$")
+    if text == "alert" then
+        ns.settings.alert = not ns.settings.alert
+        say("alert " .. (ns.settings.alert and "on" or "off"))
+    elseif text == "debug" then
+        debugging = not debugging
+        say("debug " .. (debugging and "on" or "off"))
+    elseif text == "" then
+        override = shownPort and "hide" or "show"
+        updatePort()
+        if override == "show" and not shownPort then
+            override = nil
+            say("no dock on this map")
+        end
+        refreshWindow()
+    else
+        say("/dock shows or hides the window. /dock alert turns the alert on or off.")
+    end
+end
+
+local function subtable(parent, key)
+    if type(parent[key]) ~= "table" then parent[key] = {} end
+    return parent[key]
+end
+
+local function login(frame)
+    if type(DocksideDB) ~= "table" then DocksideDB = {} end
+    ns.settings = subtable(DocksideDB, "settings")
+    if type(ns.settings.alert) ~= "boolean" then ns.settings.alert = true end
+    store = ns.Anchors.New(subtable(subtable(DocksideDB, "realms"), GetRealmName()))
+
+    for _, request in ipairs(ns.Messages.Requests()) do
+        C_ChatInfo.RegisterAddonMessagePrefix(request.prefix)
+        listening[request.prefix] = true
+    end
+    frame:RegisterEvent("CHAT_MSG_ADDON")
+
+    SLASH_DOCKSIDE1 = "/dock"
+    SlashCmdList.DOCKSIDE = onSlash
+
+    local settleUntil = GetTime() + CLOCK_SETTLE_SECONDS
+    frame:SetScript("OnUpdate", function(self)
+        ns.Now()
+        if GetTime() > settleUntil then self:SetScript("OnUpdate", nil) end
+    end)
+    C_Timer.NewTicker(1, tick)
+end
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("PLAYER_LOGIN")
+events:SetScript("OnEvent", function(self, event, ...)
+    if event == "PLAYER_LOGIN" then
+        login(self)
+    elseif event == "CHAT_MSG_ADDON" then
+        onAddonMessage(...)
+    end
+end)

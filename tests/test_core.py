@@ -1,0 +1,264 @@
+import re
+from pathlib import Path
+
+import pytest
+
+import nauticus
+
+ADDON = Path(__file__).resolve().parent.parent / "Dockside"
+FILES = ["Routes.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Core.lua"]
+MENETHIL = (-3800, -580, 0)
+THERAMORE = (-4016, -4740, 1)
+FAR_AWAY = (0, 0, 0)
+T0 = 1_000_000
+
+
+class Game:
+    def __init__(self, addon, saved=None):
+        self.a = addon(FILES, fake_wow=True)
+        self.wow, self.ns = self.a.lua.globals().wow, self.a.ns
+        self.a.lua.globals().DocksideDB = self.a.table(saved) if saved is not None else None
+        self.wow.event("PLAYER_LOGIN")
+
+    def go(self, place, time=None):
+        self.wow.position = self.a.table(place) if place else None
+        if time is not None:
+            self.wow.time = time
+        self.wow.tick()
+
+    def rows(self):
+        port, rows = self.ns.GetRows()
+        return port, {r.destination: r for r in rows.values()}
+
+    def hear(self, prefix, text, sender="Someone-Realm", channel="YELL"):
+        self.wow.event("CHAT_MSG_ADDON", prefix, text, channel, sender)
+
+    def slash(self, text=""):
+        self.a.lua.globals().SlashCmdList.DOCKSIDE(text)
+
+    def sent(self):
+        return [(m.prefix, m.channel) for m in self.wow.sent.values()]
+
+    def printed(self):
+        return list(self.wow.printed.values())
+
+
+@pytest.fixture
+def game(addon):
+    return Game(addon)
+
+
+def test_menethil_lists_both_boats(game):
+    game.go(MENETHIL)
+    port, rows = game.rows()
+    assert port == "Menethil Harbor"
+    assert list(rows) == ["Southshore, Auberdine", "Theramore"]
+    assert all(r.status is None and r.canMark for r in rows.values())
+
+
+def test_no_port_far_away(game):
+    game.go(FAR_AWAY)
+    assert game.rows() == (None, {})
+
+
+def test_same_coordinates_on_another_map_are_not_a_port(game):
+    game.go((*MENETHIL[:2], 1))
+    assert game.rows()[0] is None
+
+
+def test_missing_position_gives_no_port(game):
+    game.go(MENETHIL)
+    game.go(None)
+    assert game.rows() == (None, {})
+
+
+def test_secret_position_gives_no_port(game):
+    game.wow.secret[MENETHIL[0]] = True
+    game.go(MENETHIL)
+    assert game.rows()[0] is None
+
+
+def test_mark_docked_sets_countdown(game):
+    game.go(MENETHIL)
+    game.ns.MarkDocked(6, 1)
+    row = game.rows()[1]["Theramore"]
+    assert (row.status.docked, row.status.seconds, row.source) == (True, 60, "yours")
+    game.go(MENETHIL, T0 + 100)
+    status = game.rows()[1]["Theramore"].status
+    assert (status.docked, status.seconds) == (False, pytest.approx(229.316))
+
+
+def test_mark_carries_over_to_the_other_dock(game):
+    game.go(MENETHIL)
+    game.ns.MarkDocked(6, 1)
+    game.go(THERAMORE)
+    assert game.rows()[1]["Menethil Harbor"].status.seconds == pytest.approx(163.686)
+
+
+def test_alert_once_per_arrival(game):
+    game.go(MENETHIL)
+    game.ns.MarkDocked(6, 1)
+    for t in range(1, 700):
+        game.go(MENETHIL, T0 + t)
+    alerts = [p for p in game.printed() if "arrives in 30 seconds" in p]
+    assert alerts == ["Dockside: Theramore boat arrives in 30 seconds"] * 2
+    assert game.wow.sounds == 2
+
+
+def test_no_alert_when_off_or_away(game):
+    game.go(MENETHIL)
+    game.ns.MarkDocked(6, 1)
+    game.slash("alert")
+    for t in range(1, 320):
+        game.go(MENETHIL, T0 + t)
+    game.slash("alert")
+    for t in range(320, 650):
+        game.go(FAR_AWAY, T0 + t)
+    assert game.wow.sounds == 0
+    assert game.printed() == ["Dockside: alert off", "Dockside: alert on"]
+
+
+def test_asks_when_unset_and_waits_180s(game):
+    game.wow.guild = True
+    game.go(MENETHIL)
+    first = [("NauticSync", "GUILD"), ("NauticSync", "YELL"), ("FTrans2", "GUILD"), ("FTrans2", "YELL")]
+    assert game.sent() == first
+    game.go(MENETHIL, T0 + 179)
+    assert game.sent() == first
+    game.go(MENETHIL, T0 + 180)
+    assert game.sent() == first * 2
+
+
+@pytest.mark.parametrize("raid,expected", [(True, "RAID"), (False, "PARTY")])
+def test_asks_group(game, raid, expected):
+    game.wow.raid, game.wow.group = raid, not raid
+    game.go(MENETHIL)
+    assert [c for _, c in game.sent()][:2] == [expected, "YELL"]
+
+
+def test_does_not_ask_when_all_set(game):
+    game.wow.sendFails = True
+    game.go(MENETHIL)
+    game.ns.MarkDocked(5, 1)
+    game.ns.MarkDocked(6, 1)
+    game.wow.sendFails = False
+    game.go(MENETHIL, T0 + 500)
+    assert game.sent() == []
+
+
+def test_only_asks_addons_that_can_answer(game):
+    game.wow.sendFails = True
+    game.go(MENETHIL)
+    game.ns.MarkDocked(6, 1)
+    game.wow.sendFails = False
+    game.go(MENETHIL, T0 + 500)
+    assert {p for p, _ in game.sent()} == {"FTrans2"}
+
+
+def test_does_not_ask_away_or_in_instance(game):
+    game.go(FAR_AWAY)
+    game.wow.instance = True
+    game.go(MENETHIL)
+    assert game.sent() == []
+
+
+def test_heard_time_fills_row(game):
+    game.go(MENETHIL)
+    game.hear("NauticSync", nauticus.message([(6, 100_000)]))
+    row = game.rows()[1]["Theramore"]
+    assert (row.source, row.status.seconds) == ("Nauticus", pytest.approx(229.316))
+    game.hear("FTrans2", f"A|5|1|{T0}.000|{T0}.000|3", channel="WHISPER")
+    assert game.rows()[1]["Southshore, Auberdine"].source == "ForeverTransport"
+
+
+def test_own_and_secret_messages_ignored(game):
+    game.go(MENETHIL)
+    text = nauticus.message([(6, 100_000)])
+    game.hear("NauticSync", text, sender="Me-Realm")
+    game.hear("NauticSync", text, sender="Me")
+    game.wow.secret[text] = True
+    game.hear("NauticSync", text)
+    game.hear("NauticSync", None)
+    assert game.rows()[1]["Theramore"].status is None
+
+
+def test_registers_prefixes(game):
+    assert dict(game.wow.prefixes.items()) == {"NauticSync": True, "FTrans2": True}
+
+
+def test_debug_prints_messages(game):
+    game.slash("debug")
+    game.hear("NauticSync", nauticus.message([(6, 100_000)]))
+    game.hear("Unrelated", "x")
+    assert game.printed()[1:] == ["Dockside: NauticSync from Someone-Realm over YELL: 1 sightings, 1 used"]
+
+
+def test_slash_hides_at_dock_until_next_visit(game):
+    game.go(MENETHIL)
+    game.slash()
+    assert game.rows()[0] is None
+    game.go(MENETHIL)
+    assert game.rows()[0] is None
+    game.go(FAR_AWAY)
+    game.go(MENETHIL)
+    assert game.rows()[0] == "Menethil Harbor"
+
+
+def test_slash_away_shows_nearest_without_buttons(game):
+    game.go((-3000, -580, 0))
+    game.slash()
+    port, rows = game.rows()
+    assert port == "Menethil Harbor"
+    assert not any(r.canMark for r in rows.values())
+    game.slash()
+    assert game.rows()[0] is None
+
+
+def test_slash_with_no_dock_on_map(game):
+    game.go((0, 0, 530))
+    game.slash()
+    assert game.rows()[0] is None
+    assert game.printed() == ["Dockside: no dock on this map"]
+
+
+def test_realms_are_separate_and_saved(addon):
+    game = Game(addon)
+    game.go(MENETHIL)
+    game.ns.MarkDocked(6, 1)
+    start = game.a.lua.globals().DocksideDB.realms.Realm[6].own.start
+    same = Game(addon, {"realms": {"Realm": {6: {"own": {"start": start, "observed": start}}}}})
+    same.go(MENETHIL)
+    assert same.rows()[1]["Theramore"].source == "yours"
+    other = Game(addon, {"realms": {"Elsewhere": {6: {"own": {"start": start, "observed": start}}}}})
+    other.go(MENETHIL)
+    assert other.rows()[1]["Theramore"].status is None
+
+
+@pytest.mark.parametrize("saved", ["junk", {"realms": 3, "settings": "x"}, {"realms": {"Realm": 7}}])
+def test_damaged_saved_variables(addon, saved):
+    game = Game(addon, saved)
+    game.go(MENETHIL)
+    game.ns.MarkDocked(6, 1)
+    assert game.rows()[1]["Theramore"].source == "yours"
+    assert game.ns.settings.alert is True
+
+
+def test_now_has_sub_second_accuracy(game):
+    for i in range(20):
+        game.wow.time = T0 + 5 + i * 0.1
+        now = game.ns.Now()
+    assert now == pytest.approx(game.wow.time, abs=0.11)
+
+
+def test_no_chat_channel_calls():
+    banned = r"JoinChannel|JoinTemporaryChannel|JoinPermanentChannel|LeaveChannel|SendChatMessage"
+    for f in ADDON.glob("*.lua"):
+        assert not re.search(banned, f.read_text(encoding="utf-8")), f.name
+
+
+def test_toc_lists_every_file():
+    toc = (ADDON / "Dockside.toc").read_text(encoding="utf-8")
+    assert "## Interface: 16001" in toc and "## SavedVariables: DocksideDB" in toc
+    listed = [l for l in toc.splitlines() if l.endswith(".lua")]
+    assert listed == FILES + ["Window.lua"]
+    assert all((ADDON / f).exists() for f in FILES)
