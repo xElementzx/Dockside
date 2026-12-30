@@ -2,13 +2,16 @@
 wow = {
     time = 1000000, position = nil, secret = {}, realm = "Realm", player = "Me",
     raid = false, group = false, guild = false, instance = false,
-    sent = {}, printed = {}, sounds = 0, frames = {}, tickers = {}, prefixes = {}, sendFails = false,
+    secretChecks = 0, serverSkew = 0, sent = {}, printed = {}, sounds = 0, frames = {}, tickers = {}, prefixes = {}, sendFails = false,
 }
 
 function print(text) table.insert(wow.printed, text) end
-function issecretvalue(v) return wow.secret[v] == true end
+function issecretvalue(v)
+    wow.secretChecks = wow.secretChecks + 1
+    return wow.secret[v] == true
+end
 function GetTime() return wow.time - 900000 end
-function GetServerTime() return math.floor(wow.time) end
+function GetServerTime() return math.floor(wow.time) + wow.serverSkew end
 function UnitPosition()
     if wow.position then return wow.position[1], wow.position[2], 0, wow.position[3] end
 end

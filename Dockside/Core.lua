@@ -19,18 +19,20 @@ local function say(text)
     print("Dockside: " .. text)
 end
 
--- The game can hand addons "secret" values that error when used.
+-- The game can hand addons "secret" values that error when used, even in a
+-- comparison with nil, so secrecy has to be checked first.
 function ns.Readable(value)
-    if value == nil then return false end
-    return not (issecretvalue and issecretvalue(value))
+    if issecretvalue and issecretvalue(value) then return false end
+    return value ~= nil
 end
 
 -- Server time only comes in whole seconds. The largest gap to GetTime() is seen
--- just after it ticks over, which gives the fraction.
+-- just after it ticks over, which gives the fraction. A gap smaller by a second
+-- or more can't be rounding, so the earlier reading was wrong.
 local clockOffset
 function ns.Now()
     local offset = GetServerTime() - GetTime()
-    if not clockOffset or offset > clockOffset then clockOffset = offset end
+    if not clockOffset or offset > clockOffset or offset <= clockOffset - 1 then clockOffset = offset end
     return GetTime() + clockOffset
 end
 

@@ -117,41 +117,18 @@ def test_second_click_replaces_first(env):
     assert best(env, now=T0 + 100)[:3] == (T0 + 100, 300, "yours")
 
 
-def test_loop_refined_after_many_loops(env):
-    own(env, 1, 1, T0)
-    own(env, 1, 1, T0 + 300 * 1000 + 5)
-    assert best(env)[1] == pytest.approx(300.005)
+@pytest.mark.parametrize("route", [1, 11])
+@pytest.mark.parametrize("error", [2, 5, 25, 45])
+def test_clicks_never_change_the_loop(env, route, error):
+    own(env, route, 1, T0)
+    own(env, route, 1, T0 + 300 * 1000 + error)
+    assert best(env, route)[:2] == (T0 + 300 * 1000 + error, 300)
 
 
-def test_small_error_is_click_error(env):
-    own(env, 1, 1, T0)
-    own(env, 1, 1, T0 + 300 * 1000 + 2)
-    assert best(env)[1] == 300
-
-
-def test_too_few_loops_to_refine(env):
-    own(env, 11, 1, T0)
-    own(env, 11, 1, T0 + 300 * 49 + 10)
-    assert best(env, 11)[1] == 300
-
-
-def test_unverified_loop_allows_bigger_change(env):
-    own(env, 11, 1, T0)
-    own(env, 11, 1, T0 + 300 * 50 + 25)
-    assert best(env, 11)[1] == pytest.approx(300.5)
-
-
-def test_restart_shift_keeps_loop(env):
-    own(env, 1, 1, T0)
-    own(env, 1, 1, T0 + 300 * 1000 + 40)
-    assert best(env)[:2] == (T0 + 300 * 1000 + 40, 300)
-
-
-def test_refined_loop_survives_later_clicks(env):
-    own(env, 1, 1, T0)
-    own(env, 1, 1, T0 + 300 * 1000 + 5)
-    own(env, 1, 1, T0 + 300 * 1000 + 5 + 300)
-    assert best(env)[1] == pytest.approx(300.005)
+def test_new_route_data_applies_to_saved_clicks(env):
+    env.saved[1] = env.table({"own": {"start": T0, "observed": T0, "loop": 299.99}})
+    env.ns.ROUTES[1].loop = 340
+    assert best(env)[:2] == (T0, 340)
 
 
 def test_bad_saved_data_ignored(env):

@@ -250,6 +250,20 @@ def test_now_has_sub_second_accuracy(game):
     assert now == pytest.approx(game.wow.time, abs=0.11)
 
 
+def test_secrecy_is_checked_before_anything_else(game):
+    """In the real game even comparing a secret value with nil is an error."""
+    before = game.wow.secretChecks
+    assert game.ns.Readable(None) is False
+    assert game.wow.secretChecks == before + 1
+
+
+def test_clock_recovers_from_a_bad_reading(game):
+    game.wow.serverSkew = 20
+    game.ns.Now()
+    game.wow.serverSkew = 0
+    assert game.ns.Now() == pytest.approx(game.wow.time, abs=1)
+
+
 def test_no_chat_channel_calls():
     banned = r"JoinChannel|JoinTemporaryChannel|JoinPermanentChannel|LeaveChannel|SendChatMessage"
     for f in ADDON.glob("*.lua"):

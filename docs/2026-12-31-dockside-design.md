@@ -149,8 +149,8 @@ Path 295 has been replaced by 11167 in Forever. It is listed only as a check.
 - **Yell on Forever.** Untested whether addon messages over yell get through.
 - **Format changes.** Either addon can change its messages in an update. Dockside then
   ignores them and keeps working from your clicks.
-- **Slow drift.** Even 0.001 s per loop is about 0.3 s a day, or 8 s a month. A second
-  observation some days later can correct the loop length.
+- **Slow drift.** Even 0.001 s per loop is about 0.3 s a day, or 8 s a month. Clicking
+  again resets it. Clicks don't adjust the loop length: the review showed that could make it worse.
 - **Restarts.** Starting points may not survive a server restart. Check after the
   first weekly maintenance. If they don't, built-in defaults won't work and the
   button remains necessary.

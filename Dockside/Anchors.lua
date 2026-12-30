@@ -11,12 +11,6 @@ local FUTURE_SLACK = 30
 local HEARD_LIFETIME = 7 * 24 * 60 * 60
 local UNVERIFIED_HEARD_LIFETIME = 60 * 60
 
-local REFINE_MIN_LOOPS = 50
-local REFINE_MIN_ERROR = 3 -- anything smaller is click error
-local REFINE_MAX_ERROR = 60
-local REFINE_MAX_CHANGE = 0.02 -- a bigger change means the server restarted
-local REFINE_MAX_CHANGE_UNVERIFIED = 1
-
 local ALLOWED_BY = { Nauticus = "nauticus", ForeverTransport = "forevertransport" }
 
 local function isNumber(v)
@@ -54,28 +48,11 @@ function Anchors:Entry(routeId)
     return self.saved[routeId]
 end
 
-local function ownLoop(route, own)
-    return own and isNumber(own.loop) and own.loop > 0 and own.loop or route.loop
-end
-
-local function refineLoop(route, previous, start)
-    local loop = ownLoop(route, previous)
-    if not previous then return loop end
-    local elapsed = start - previous.start
-    local loops = math.floor(elapsed / loop + 0.5)
-    local err = math.abs(elapsed - loops * loop)
-    if loops < REFINE_MIN_LOOPS or err < REFINE_MIN_ERROR or err > REFINE_MAX_ERROR then return loop end
-    local refined = elapsed / loops
-    local limit = route.unverified and REFINE_MAX_CHANGE_UNVERIFIED or REFINE_MAX_CHANGE
-    return math.abs(refined - loop) <= limit and refined or loop
-end
-
 function Anchors:SetOwn(routeId, stopIndex, now)
     local route = ns.ROUTES[routeId]
     if not route then return end
     local start = ns.Schedule.StartFrom(route, stopIndex, now)
-    local loop = refineLoop(route, self:Own(routeId), start)
-    self:Entry(routeId).own = { start = start, observed = now, loop = loop ~= route.loop and loop or nil }
+    self:Entry(routeId).own = { start = start, observed = now }
 end
 
 function Anchors:SetHeard(routeId, start, observed, source, now)
@@ -100,9 +77,8 @@ function Anchors:Best(routeId, now)
     if not route then return nil end
     local own, heard = self:Own(routeId), self:Heard(routeId, now)
     if own then
-        local loop = ownLoop(route, own)
-        local disputed = heard ~= nil and gap(own.start, heard.start, loop) > DISPUTE_SECONDS
-        return { start = own.start, loop = loop, source = "yours", disputed = disputed }
+        local disputed = heard ~= nil and gap(own.start, heard.start, route.loop) > DISPUTE_SECONDS
+        return { start = own.start, loop = route.loop, source = "yours", disputed = disputed }
     elseif heard then
         return { start = heard.start, loop = route.loop, source = heard.source, disputed = false }
     end
