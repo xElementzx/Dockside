@@ -6,7 +6,7 @@ small window shows when each boat arrives or leaves.
 ## Install
 
 Copy the `Dockside` folder into the Forever client's `Interface/AddOns` folder, then
-restart the game or type `/reload`.
+restart the game. (`/reload` is enough for later updates, but not for a new addon.)
 
 ## Use
 
