@@ -1,0 +1,44 @@
+"""Names, stop order and corrections for each route.
+
+A stop is (node indexes, port, dock name, wait). The first stop is loop offset 0.
+A wait of None means the table is right.
+Route ids and stop order match Nauticus, so heard times need no translation.
+`loop` replaces the calculated loop; the difference goes on the leg that
+leaves stop number `adjust_leg`. Measured loops come from
+NauticusClassicResurrected (MIT, see CREDITS.md).
+"""
+
+
+def _route(id, path, stops, **extra):
+    base = dict(id=id, path=path, stops=stops, loop=None, adjust_leg=None,
+                unverified=False, nauticus=True, forevertransport=True, nauticusOffset=0)
+    base.update(extra)
+    return base
+
+
+def _stop(nodes, port, name=None, wait=None):
+    return (nodes if isinstance(nodes, tuple) else (nodes,), port, name or port, wait)
+
+
+ROUTES = [
+    _route(1, 302, [_stop(7, "Orgrimmar"), _stop(28, "Undercity")]),
+    _route(2, 285, [_stop(20, "Orgrimmar"), _stop(4, "Grom'gol")]),
+    _route(3, 301, [_stop(21, "Undercity"), _stop(5, "Grom'gol")]),
+    _route(4, 241, [_stop(11, "Ratchet"), _stop(29, "Booty Bay")]),
+    # Older Nauticus versions send a different route under this number.
+    _route(5, 11167, [_stop(7, "Menethil Harbor"), _stop(20, "Southshore"), _stop(34, "Auberdine")],
+           nauticus=False),
+    _route(6, 292, [_stop(8, "Menethil Harbor"), _stop(21, "Theramore")]),
+    _route(7, 293, [_stop(5, "Rut'theran"), _stop(17, "Auberdine")], loop=316.254, adjust_leg=2),
+    # The path starts and ends at this dock, so its wait is split over two nodes.
+    _route(8, 303, [_stop((20, 1), "Feathermoon"), _stop(6, "Forgotten Coast")]),
+    _route(11, 11616, [_stop(18, "Stormwind Harbor"), _stop(6, "Auberdine")],
+           unverified=True, nauticusOffset=17.47),
+    # The table says this boat waits 60 s at Zephras, but Nauticus recorded 29.6 s, and
+    # only 30 s fits the measured loop.
+    _route(12, 11457, [_stop(17, "Windshapers Dock", "Zephras Isle", wait=30), _stop(5, "Skywatch Plateau")],
+           loop=347.0, adjust_leg=1, unverified=True, nauticus=False, forevertransport=False),
+    _route(13, 11398, [_stop(31, "High Order Dock", "Zephras Isle"), _stop(13, "Dalaran")],
+           loop=353.0, adjust_leg=1, unverified=True, nauticus=False, forevertransport=False),
+    _route(14, 11391, [_stop(23, "Powderfuse Port"), _stop(5, "Steamwheedle Port")], unverified=True),
+]
