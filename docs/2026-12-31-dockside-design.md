@@ -49,7 +49,9 @@ only these numbers, not the paths.
 
 The calculation: smooth curves through the path points; top speed 30 yards/s;
 acceleration 1 yard/s^2 leaving and approaching docks; dock waits from the table.
-The points on either side of a map change only shape the curve.
+The points on either side of a map change only shape the curve. A point flagged as a jump
+within one map is different: the boat sails to it first (found while building; it fixed
+Undercity - Grom'gol). Mulgore's boat waits 30 s at Zephras, not the table's 60.
 
 **In the game.** Position in the loop = (server time - starting point) mod loop
 length. Everything on screen comes from that.
@@ -84,8 +86,6 @@ Dock-to-dock times, first platform to second, in seconds:
 | Menethil - Southshore | 202.1 | 202.3 |
 | Stormwind - Auberdine | 119.8 | 117.6 |
 | Dalaran and Mulgore - Zephras Isle | don't agree | don't agree |
-
-The Undercity - Grom'gol error is therefore all on the Grom'gol to Undercity leg.
 
 **ForeverTransport.** Format learned by reading v1.1.16 with the author's OK. Its license is
 All Rights Reserved, so this description is all we build from: no code or data is copied.
@@ -131,20 +131,19 @@ measurements:
 | Feathermoon - Forgotten Coast | 303 | 317.043 | 317.045 | -0.002 |
 | Menethil - Auberdine (old route) | 295 | 295.581 | 295.581 | 0.000 |
 | Rut'theran - Auberdine | 293 | 316.102 | 316.254 | -0.152 |
-| Undercity - Grom'gol | 301 | 333.046 | 335.298 | -2.252 |
+| Undercity - Grom'gol | 301 | 335.298 | 335.298 | 0.000 |
 | Menethil - Southshore - Auberdine | 11167 | 486.206 | 486.226 | -0.020 |
 | Stormwind - Auberdine | 11616 | 247.071 | 246.5 (rough) | +0.6 |
 | Steamwheedle - Powderfuse | 11391 | 271.035 | 271.4 (rough) | -0.4 |
-| Dalaran - Zephras Isle | 11398 | 358.817 | 353 (rough); Tripview says 359 | unclear |
-| Mulgore - Zephras Isle | 11457 | 351.608 | 347 (rough); Tripview agrees | +4.6 |
+| Dalaran - Zephras Isle | 11398 | 358.817 | 353 (dock announcements); Tripview says 359 | +5.8 |
+| Mulgore - Zephras Isle | 11457 | 348.673 | 347 (dock announcements); Tripview agrees | +1.7 |
 
 Path 295 has been replaced by 11167 in Forever. It is listed only as a check.
 
 ## Known risks
 
-- **Mismatched routes.** 293, 301 and 11457 need a measured loop length in place of
-  the calculated one, and 11398 needs checking in the game. The script supports an
-  override per route. Small errors add up: 2 seconds per loop is about 9 minutes a day.
+- **Mismatched routes.** 293, 11457 and 11398 use Nauticus's measured loop length in place
+  of the calculated one. The two Zephras routes still need checking in the game. Small errors add up: 2 seconds per loop is about 9 minutes a day.
 - **Few people to hear.** Heard times need someone with Nauticus or ForeverTransport
   nearby, or in your guild or group. ForeverTransport users have reported never receiving one.
 - **Yell on Forever.** Untested whether addon messages over yell get through.
