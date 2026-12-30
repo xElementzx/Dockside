@@ -1,0 +1,173 @@
+# Dockside: boat and zeppelin timers for WoW: Forever
+
+Status: approved by the author, 2026-12-31. "Dockside" is a working name.
+
+## What it's for
+
+Standing at a port, know how long you have before the boat arrives or leaves.
+Azeroth Tripview already does this well. This one exists because building it is
+part of the fun, so it should stay small enough to understand completely.
+
+## What you see
+
+A small window appears when you get near a dock and hides when you leave.
+
+    Menethil Harbor
+      Theramore      arrives in 2:14
+      Auberdine      docked, leaves in 0:38
+
+- One line per boat at this dock, named by where it goes next.
+- Drag to move it; the position is remembered.
+- An optional alert 30 seconds before arrival. On by default.
+- Each time shows where it came from: "yours", "Nauticus" or "ForeverTransport".
+- A "~" marks routes whose loop time is not confirmed yet (added while planning).
+- A route with no starting point yet says "not set" instead of guessing.
+- Each line has a small "Docked now" button to set or correct that route.
+- `/dock` shows or hides the window anywhere. `/dock alert` toggles the alert.
+
+## What it won't do
+
+- Join or send to any chat channel.
+- Put anything on the world map or minimap.
+- Share its own times with other players (possible later). It only listens and asks.
+- Cover the Deeprun Tram, which is stored in a different table (possible later).
+- Detect rides automatically (possible later; the button comes first).
+
+## Approaches considered
+
+1. Own engine with loop lengths from Nauticus: small, but some routes are missing.
+2. Modify Tripview: quickest, but a larger codebase and GPL-3.0.
+3. **Chosen by the author: calculate times from Blizzard's data tables.** Covers every
+   route and can be regenerated after a patch. More maths up front.
+
+## How it works
+
+**Before release (a script on the PC).** It reads Blizzard's `TaxiPathNode` table,
+exported by wago.tools, works out each route's schedule, and writes `Routes.lua`:
+loop length, plus arrival and departure offsets for each dock. The addon ships
+only these numbers, not the paths.
+
+The calculation: smooth curves through the path points; top speed 30 yards/s;
+acceleration 1 yard/s^2 leaving and approaching docks; dock waits from the table.
+The points on either side of a map change only shape the curve.
+
+**In the game.** Position in the loop = (server time - starting point) mod loop
+length. Everything on screen comes from that.
+
+**The starting point.** The tables say how long a loop is, not where a boat is
+right now. Each route needs one observed docking, from the "Docked now" button.
+It is saved per realm. If you haven't set one, a time heard from another addon is
+used instead (next section). Once the author's observations are proven stable, they can ship
+as built-in defaults, so that new users don't need the button.
+
+## Listening to other addons
+
+Requested by the author, to fill in routes you haven't seen.
+
+**Nauticus.** It sends hidden addon messages (prefix `NauticSync`) over party, raid,
+guild and yell. Each gives a route number and the time since that route's cycle began,
+in a compact encoding we decode with our own code. On most routes the cycle begins when the
+boat docks at Nauticus's first platform, so it converts directly to our starting point.
+Stormwind - Auberdine begins 17.5 s before docking.
+
+Dock-to-dock times, first platform to second, in seconds:
+
+| Route | Calculated | Nauticus |
+|---|---|---|
+| Orgrimmar - Undercity | 190.9 | 191.1 |
+| Orgrimmar - Grom'gol | 138.4 | 138.3 |
+| Undercity - Grom'gol | 156.0 | 156.0 |
+| Ratchet - Booty Bay | 166.9 | 166.8 |
+| Menethil - Theramore | 163.7 | 164.0 |
+| Rut'theran - Auberdine | 164.3 | 164.5 |
+| Feathermoon - Forgotten Coast | 120.1 | 119.9 |
+| Menethil - Southshore | 202.1 | 202.3 |
+| Stormwind - Auberdine | 119.8 | 117.6 |
+| Dalaran and Mulgore - Zephras Isle | don't agree | don't agree |
+
+The Undercity - Grom'gol error is therefore all on the Grom'gol to Undercity leg.
+
+**ForeverTransport.** Format learned by reading v1.1.16 with the author's OK. Its license is
+All Rights Reserved, so this description is all we build from: no code or data is copied.
+
+- Hidden addon messages, prefix `FTrans2`, over party, raid, guild, yell and whisper.
+- Fields are separated by `|`. A sighting is `A`, route, dock, arrival time, time it was
+  observed, quality score. Both times are server time in seconds, so an arrival converts
+  directly to our starting point.
+- A request is `Q` and a data revision number (currently 5). Users answer by hidden whisper
+  with sightings they made themselves, never ones they heard from others.
+- Route numbers 1 to 14 and dock order are the same as Nauticus's.
+
+**Routes to ignore.** Nauticus route 5 (Menethil - Southshore - Auberdine), because the older
+Nauticus uses the same number for the old two-stop route and the messages look identical.
+ForeverTransport's route 5 is fine. Both Zephras Isle routes (12, 13) from either addon, until
+their timing is checked in the game. The tram (9, 10), which we don't cover.
+
+**Asking.** Listening alone could take a long time to hear anything. When you reach a dock
+with a route that isn't set, Dockside sends one hidden request in each addon's format, at most
+once every few minutes. Nearby, guild and group players running either addon reply on their own.
+
+**Which time wins.**
+- Your own click always wins. A heard time never replaces it.
+- Between heard times, the most recent sighting wins.
+- If a heard time differs from yours by more than 10 seconds, the line shows a "?".
+- Badly formed, impossible or unknown-route messages are ignored. Any player can send
+  these messages, so they are never trusted further than that.
+
+**Not used.** Nauticus's realm-wide chat channel. Joining it can take the General slot,
+and Forever hides some channel messages from addons.
+
+## Tested so far
+
+Build 1.60.1.71619, loop length in seconds, compared with NauticusClassicResurrected's
+measurements:
+
+| Route | Path | Calculated | Measured | Difference |
+|---|---|---|---|---|
+| Menethil - Theramore | 292 | 329.316 | 329.316 | 0.000 |
+| Ratchet - Booty Bay | 241 | 350.822 | 350.823 | -0.001 |
+| Orgrimmar - Grom'gol | 285 | 303.466 | 303.467 | -0.001 |
+| Orgrimmar - Undercity | 302 | 356.287 | 356.288 | -0.002 |
+| Feathermoon - Forgotten Coast | 303 | 317.043 | 317.045 | -0.002 |
+| Menethil - Auberdine (old route) | 295 | 295.581 | 295.581 | 0.000 |
+| Rut'theran - Auberdine | 293 | 316.102 | 316.254 | -0.152 |
+| Undercity - Grom'gol | 301 | 333.046 | 335.298 | -2.252 |
+| Menethil - Southshore - Auberdine | 11167 | 486.206 | 486.226 | -0.020 |
+| Stormwind - Auberdine | 11616 | 247.071 | 246.5 (rough) | +0.6 |
+| Steamwheedle - Powderfuse | 11391 | 271.035 | 271.4 (rough) | -0.4 |
+| Dalaran - Zephras Isle | 11398 | 358.817 | 353 (rough); Tripview says 359 | unclear |
+| Mulgore - Zephras Isle | 11457 | 351.608 | 347 (rough); Tripview agrees | +4.6 |
+
+Path 295 has been replaced by 11167 in Forever. It is listed only as a check.
+
+## Known risks
+
+- **Mismatched routes.** 293, 301 and 11457 need a measured loop length in place of
+  the calculated one, and 11398 needs checking in the game. The script supports an
+  override per route. Small errors add up: 2 seconds per loop is about 9 minutes a day.
+- **Few people to hear.** Heard times need someone with Nauticus or ForeverTransport
+  nearby, or in your guild or group. ForeverTransport users have reported never receiving one.
+- **Yell on Forever.** Untested whether addon messages over yell get through.
+- **Format changes.** Either addon can change its messages in an update. Dockside then
+  ignores them and keeps working from your clicks.
+- **Slow drift.** Even 0.001 s per loop is about 0.3 s a day, or 8 s a month. A second
+  observation some days later can correct the loop length.
+- **Restarts.** Starting points may not survive a server restart. Check after the
+  first weekly maintenance. If they don't, built-in defaults won't work and the
+  button remains necessary.
+- **Layers.** Copies of a zone might have different boat times. Untested.
+- **Patches.** Blizzard can change routes, which means rerunning the script.
+
+## How it gets tested
+
+- Message decoding is also plain Lua, tested with valid, damaged and hostile messages.
+- The schedule maths is plain Lua with no game calls, so it runs in tests on the PC,
+  including a check against the table above.
+- In the game, only the author can test: the window at a dock, the button, the alert, and
+  whether times hold after a relog and after maintenance.
+
+## Licensing
+
+Route numbers are computed by our own code. TrinityCore's source was read to learn how
+transports move, but no code is copied. Any Nauticus loop length used as an override
+is credited (MIT).
