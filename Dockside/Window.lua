@@ -1,10 +1,9 @@
 -- The dock window: a title and one row per boat.
 local _, ns = ...
 
-local WIDTH = 330
+local WIDTH = 290
 local ROW_HEIGHT = 34
-local TITLE_HEIGHT = 26
-local PADDING = 8
+local ABOVE_BORDER = 600 -- the game's window border sits 500 levels up
 local REFRESH_SECONDS = 0.5
 
 -- Destination, time and source, as shown in a row.
@@ -15,7 +14,7 @@ function ns.RowText(row)
 end
 
 local frame = CreateFrame("Frame", "DocksideFrame", UIParent)
-frame:SetSize(WIDTH, TITLE_HEIGHT)
+frame:SetSize(WIDTH, ROW_HEIGHT)
 frame:SetFrameStrata("MEDIUM")
 frame:SetClampedToScreen(true)
 frame:SetMovable(true)
@@ -23,14 +22,11 @@ frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
 frame:Hide()
 
-local background = frame:CreateTexture(nil, "BACKGROUND")
-background:SetAllPoints()
-background:SetColorTexture(0, 0, 0, 0.7)
+local content = CreateFrame("Frame", nil, frame)
+content:SetAllPoints()
+local title = content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 
-local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-title:SetPoint("TOPLEFT", PADDING, -PADDING)
-
-local window = { frame = frame, title = title, rows = {} }
+local window = { frame = frame, title = title, rows = {}, chromes = {} }
 ns.window = window
 
 frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
@@ -54,10 +50,70 @@ local function place()
     end
 end
 
+-- The background and close button of a theme, made the first time it's used.
+local function createChrome(theme)
+    local chrome = { frame = theme.background(frame) }
+    chrome.frame:SetAllPoints(frame)
+    chrome.frame:EnableMouse(false) -- so the window can still be dragged
+
+    local close = theme.button(chrome.frame)
+    close:SetSize(theme.close.size, theme.close.size)
+    close:ClearAllPoints()
+    close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", theme.close.x, theme.close.y)
+    close:SetFrameLevel(frame:GetFrameLevel() + ABOVE_BORDER + 10)
+    close:SetScript("OnClick", ns.Close)
+    chrome.close = close
+    return chrome
+end
+
+function window:PlaceRow(row, index)
+    row.frame:SetSize(WIDTH - 2 * self.theme.side, ROW_HEIGHT)
+    row.frame:ClearAllPoints()
+    row.frame:SetPoint("TOPLEFT", self.theme.side, -self.theme.top - (index - 1) * ROW_HEIGHT)
+end
+
+function window:ApplyTheme()
+    local name = ns.settings.theme
+    local theme = ns.Themes.Find(name)
+    if self.theme == theme then return end
+    self.theme = theme
+    self.chromes[name] = self.chromes[name] or createChrome(theme)
+    for other, chrome in pairs(self.chromes) do chrome.frame:SetShown(other == name) end
+
+    content:SetFrameLevel(frame:GetFrameLevel() + ABOVE_BORDER)
+    title:ClearAllPoints()
+    if theme.centered then
+        title:SetPoint("TOP", 0, -theme.titleY)
+    else
+        title:SetPoint("TOPLEFT", theme.side, -theme.titleY)
+    end
+    for i, row in ipairs(self.rows) do self:PlaceRow(row, i) end
+end
+
+local function openMenu()
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then
+        ns.ListThemes()
+        return
+    end
+    MenuUtil.CreateContextMenu(frame, function(_, root)
+        root:CreateTitle("Dockside")
+        for _, name in ipairs(ns.Themes.order) do
+            root:CreateRadio(ns.Themes[name].name,
+                function(theme) return ns.settings.theme == theme end, ns.SetTheme, name)
+        end
+        root:CreateDivider()
+        root:CreateCheckbox("30-second alert", function() return ns.settings.alert end, ns.ToggleAlert)
+        root:CreateButton("Hide until the next dock", ns.Close)
+    end)
+end
+
+frame:SetScript("OnMouseUp", function(_, button)
+    if button == "RightButton" then openMenu() end
+end)
+
 local function createRow(index)
-    local row = { frame = CreateFrame("Frame", nil, frame) }
-    row.frame:SetSize(WIDTH - 2 * PADDING, ROW_HEIGHT)
-    row.frame:SetPoint("TOPLEFT", PADDING, -TITLE_HEIGHT - (index - 1) * ROW_HEIGHT)
+    local row = { frame = CreateFrame("Frame", nil, content) }
+    window:PlaceRow(row, index)
 
     row.destination = row.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     row.destination:SetPoint("TOPLEFT")
@@ -75,6 +131,7 @@ function window:Refresh()
         return
     end
     place()
+    self:ApplyTheme()
     title:SetText(port)
     for i, data in ipairs(rows) do
         local row = self.rows[i] or createRow(i)
@@ -86,7 +143,8 @@ function window:Refresh()
         row.frame:Show()
     end
     for i = #rows + 1, #self.rows do self.rows[i].frame:Hide() end
-    frame:SetHeight(TITLE_HEIGHT + #rows * ROW_HEIGHT + PADDING)
+    local theme = self.theme
+    frame:SetHeight(math.max(theme.minHeight, theme.top + #rows * ROW_HEIGHT + theme.bottom))
     frame:Show()
 end
 

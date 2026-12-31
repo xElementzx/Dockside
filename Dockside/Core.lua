@@ -263,11 +263,35 @@ local function onAddonMessage(prefix, text, channel, sender)
     if used > 0 then refreshWindow() end
 end
 
+-- Hides the window until you reach the next dock.
+function ns.Close()
+    override = "hide"
+    updateView()
+    refreshWindow()
+end
+
+function ns.SetTheme(name)
+    ns.settings.theme = name
+    refreshWindow()
+end
+
+function ns.ListThemes()
+    local names = table.concat(ns.Themes.order, ", "):gsub(", (%a+)$", " and %1")
+    say("themes are " .. names .. ". Type /dock theme and a name.")
+end
+
+function ns.ToggleAlert()
+    ns.settings.alert = not ns.settings.alert
+    say("alert " .. (ns.settings.alert and "on" or "off"))
+end
+
 local function onSlash(text)
     text = text:lower():match("^%s*(.-)%s*$")
     if text == "alert" then
-        ns.settings.alert = not ns.settings.alert
-        say("alert " .. (ns.settings.alert and "on" or "off"))
+        ns.ToggleAlert()
+    elseif text:match("^theme") then
+        local name = text:match("^theme%s+(%a+)$")
+        if ns.Themes.Find(name) then ns.SetTheme(name) else ns.ListThemes() end
     elseif text == "debug" then
         debugging = not debugging
         if debugging then DocksideDB.trace = {} end
@@ -281,7 +305,7 @@ local function onSlash(text)
         end
         refreshWindow()
     else
-        say("/dock shows or hides the window. /dock alert turns the alert on or off.")
+        say("/dock shows or hides the window. /dock theme changes how it looks. /dock alert turns the alert on or off.")
     end
 end
 
@@ -294,6 +318,7 @@ local function login(frame)
     if type(DocksideDB) ~= "table" then DocksideDB = {} end
     ns.settings = subtable(DocksideDB, "settings")
     if type(ns.settings.alert) ~= "boolean" then ns.settings.alert = true end
+    if ns.Themes and not ns.Themes.Find(ns.settings.theme) then ns.settings.theme = ns.Themes.default end
     store = ns.Anchors.New(subtable(subtable(DocksideDB, "realms"), GetRealmName()))
 
     ride = ns.Ride.New()

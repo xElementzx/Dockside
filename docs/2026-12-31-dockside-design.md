@@ -20,6 +20,10 @@
 > at 15 yd/s or more (not a flight path) counts as on board. The window keeps the dock you left
 > until the ride is matched, then lists the boat's stops, next one first. `/dock debug` also
 > saves up to 20 minutes of positions in `DocksideDB.trace`.
+>
+> **Changed in 0.5.0: themes.** `Themes.lua` holds four looks. `forever`, the default, uses the
+> game's own `DefaultPanelTemplate`, then `BasicFrameTemplateWithInset`, then a plain dialog
+> border if the client has neither. The X button hides the window until the next dock.
 
 Status: approved by the author, 2026-12-31. "Dockside" is a working name.
 
