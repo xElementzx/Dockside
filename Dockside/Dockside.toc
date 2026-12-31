@@ -2,6 +2,8 @@
 ## Title: Dockside
 ## Notes: Boat and zeppelin countdowns when you're at a dock.
 ## Version: 0.8.1
+## Author: xElementzx
+## X-License: GPL-3.0-or-later
 ## SavedVariables: DocksideDB
 ## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01
 

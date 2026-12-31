@@ -55,4 +55,14 @@ number on wago.tools, set `BUILD` in `tools/make_routes.py`, and run
 
 The pictures in `Dockside/Media` are drawn by `python tools/make_art.py`.
 
-See [CREDITS.md](CREDITS.md).
+## Licence
+
+GPL-3.0-or-later, see [LICENSE](LICENSE), except for two things:
+
+- **Blizzard's route data.** `tools/data/nodes.csv`, and the paths, positions and place names made
+  from it in `Dockside/Routes.lua` and `Dockside/Tracks.lua`, belong to Blizzard Entertainment.
+  They aren't ours to license.
+- **Nauticus's message format.** The number alphabet and checksum in `Dockside/Messages.lua` come
+  from Nauticus, under the MIT licence in [CREDITS.md](CREDITS.md).
+
+Dockside is not affiliated with or endorsed by Blizzard Entertainment.
