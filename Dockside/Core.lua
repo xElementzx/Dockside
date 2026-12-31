@@ -5,12 +5,21 @@ local DOCK_RANGE = 150 -- yards
 local ASK_EVERY = 180
 local ALERT_AT = 30
 local CLOCK_SETTLE_SECONDS = 2
+local BOAT_SPEED = 15      -- a boat is always faster than this once it's out of dock range
+local OFF_AFTER_TICKS = 5  -- slower than that for this long means you got off
+local LOST_AFTER = 60      -- seconds without a speed, for loading screens
+local TRACE_LENGTH = 1200
 
 local store
 local ride            -- your last few positions
 local ridingRoute     -- the boat this ride has already timed
+local aboard = false  -- being carried at boat speed, away from any dock
+local lastFast        -- when you were last carried that fast
+local slowTicks = 0
 local nearPort        -- the port you're standing at
+local lastPort        -- the port you just left by boat
 local shownPort       -- the port in the window; nearPort unless /dock changed it
+local shownRoute      -- the boat in the window while you're on it
 local override        -- "show" or "hide" after /dock, until you reach or leave a dock
 local debugging = false
 local listening = {}  -- message prefixes we handle
@@ -86,8 +95,25 @@ local function rowsFor(port)
     return rows
 end
 
--- The port to show, or nil to hide the window, and its boats.
+-- Every stop of the boat you're on, the next one first.
+local function rowsOnBoard(id)
+    local rows, now, route = {}, ns.Now(), ns.ROUTES[id]
+    local best = store:Best(id, now)
+    for stopIndex, stop in ipairs(route.stops) do
+        rows[stopIndex] = {
+            routeId = id, stopIndex = stopIndex, destination = stop.name,
+            status = ns.Schedule.Status(route, stopIndex, best.start, now, best.loop),
+            source = best.source, disputed = best.disputed, estimated = best.estimated,
+            unverified = route.unverified,
+        }
+    end
+    table.sort(rows, function(a, b) return a.status.seconds < b.status.seconds end)
+    return rows
+end
+
+-- The window's title, or nil to hide it, and its rows.
 function ns.GetRows()
+    if shownRoute then return "On board", rowsOnBoard(shownRoute) end
     if not shownPort then return nil, {} end
     return shownPort, rowsFor(shownPort)
 end
@@ -117,11 +143,13 @@ local function checkRide()
     else
         ride:Add(ns.Now(), x, y, map)
     end
-    local routeId, pathStart = ride:Match()
-    if not routeId then
-        if #ride.samples < 2 then ridingRoute = nil end
-        return
+    if debugging then
+        local trace = DocksideDB.trace
+        trace[#trace + 1] = { time = ns.Now(), x = x, y = y, map = map }
+        if #trace > TRACE_LENGTH then table.remove(trace, 1) end
     end
+    local routeId, pathStart = ride:Match()
+    if not routeId then return end
     local route = ns.ROUTES[routeId]
     ns.SetRide(routeId, pathStart + route.clockOffset)
     if ridingRoute ~= routeId then
@@ -130,17 +158,38 @@ local function checkRide()
     end
 end
 
-local function updatePort()
-    local port = nearestPort(DOCK_RANGE)
-    if port ~= nearPort then
-        nearPort, override, lastSeconds = port, nil, {}
+-- Whether a boat is carrying you between docks.
+local function updateAboard()
+    local now, speed = GetTime(), ride.speed
+    if speed and speed >= BOAT_SPEED then
+        lastFast, slowTicks = now, 0
+        aboard = not nearPort
+    elseif speed then
+        slowTicks = slowTicks + 1
     end
-    if override == "hide" then
-        shownPort = nil
-    elseif override == "show" then
-        shownPort = nearPort or nearestPort()
-    else
+    local gotOff = slowTicks >= OFF_AFTER_TICKS or not lastFast or now - lastFast > LOST_AFTER
+    if nearPort or gotOff then aboard = false end
+    if gotOff then ridingRoute = nil end
+end
+
+local function updateView()
+    local port, wasAboard = nearestPort(DOCK_RANGE), aboard
+    local moved = port ~= nearPort
+    nearPort = port
+    updateAboard()
+    if moved then lastSeconds = {} end
+    -- /dock lasts until you reach a dock, or leave one or a boat other than by boat.
+    if (moved and (port or not aboard)) or (wasAboard and not aboard) then override = nil end
+    lastPort = port or (aboard and lastPort) or nil
+
+    shownPort, shownRoute = nil, nil
+    if override == "hide" then return end
+    if nearPort then
         shownPort = nearPort
+    elseif aboard and ridingRoute then
+        shownRoute = ridingRoute
+    else
+        shownPort = lastPort or (override == "show" and nearestPort()) or nil
     end
 end
 
@@ -191,7 +240,7 @@ end
 
 local function tick()
     checkRide()
-    updatePort()
+    updateView()
     if nearPort then
         local rows = rowsFor(nearPort)
         askForSightings(rows)
@@ -221,11 +270,12 @@ local function onSlash(text)
         say("alert " .. (ns.settings.alert and "on" or "off"))
     elseif text == "debug" then
         debugging = not debugging
+        if debugging then DocksideDB.trace = {} end
         say("debug " .. (debugging and "on" or "off"))
     elseif text == "" then
-        override = shownPort and "hide" or "show"
-        updatePort()
-        if override == "show" and not shownPort then
+        override = (shownPort or shownRoute) and "hide" or "show"
+        updateView()
+        if override == "show" and not shownPort and not shownRoute then
             override = nil
             say("no dock on this map")
         end

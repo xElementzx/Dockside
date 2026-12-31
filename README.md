@@ -10,6 +10,8 @@ type `/reload`, or start the game if it isn't running.
 
 ## Use
 
+The window stays open while you're on a boat, showing when you reach each stop.
+
 It works as soon as you log in. Every boat follows the server's clock, so Dockside can
 predict them all. Predictions start with `~` and are usually within a few seconds, or
 within about 25 on the Zephras Isle and Powderfuse Port routes.
@@ -29,7 +31,7 @@ group, Dockside may get a time from them. Your own ride always wins.
 |---|---|
 | `/dock` | show or hide the window; away from a dock it shows the nearest one |
 | `/dock alert` | turn the 30-second arrival alert on or off |
-| `/dock debug` | print sightings received from other players |
+| `/dock debug` | print sightings received from other players, and record your positions for fixing ride problems |
 
 Dockside never joins a chat channel or changes your channel order.
 

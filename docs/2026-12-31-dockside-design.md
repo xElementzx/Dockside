@@ -15,6 +15,11 @@
 > every boat's path (`Tracks.lua`). If exactly one place fits, that times the boat, and it
 > replaces the prediction and anything heard from others. Where you stand on deck can shift
 > it by up to about 1.6 s. Clicks saved by older versions are ignored.
+>
+> **Changed in 0.4.0: the window stays open on board.** Beyond 150 yards of a dock, being carried
+> at 15 yd/s or more (not a flight path) counts as on board. The window keeps the dock you left
+> until the ride is matched, then lists the boat's stops, next one first. `/dock debug` also
+> saves up to 20 minutes of positions in `DocksideDB.trace`.
 
 Status: approved by the author, 2026-12-31. "Dockside" is a working name.
 

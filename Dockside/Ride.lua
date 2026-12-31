@@ -15,21 +15,25 @@ local SAME_PLACE = 5     -- seconds between fits that are really the same one
 local STEP = 0.25
 
 function Ride.New()
-    return setmetatable({ samples = {} }, Ride)
+    return setmetatable({ samples = {}, speed = nil }, Ride)
 end
 
 function Ride:Reset()
-    self.samples = {}
+    self.samples, self.speed = {}, nil
 end
 
--- Adds a position. Anything but being carried at boat speed starts again.
+-- Adds a position. Anything but being carried at boat speed starts again. `speed` is
+-- nil when it can't be known: the first position, or after a teleport or loading screen.
 function Ride:Add(time, x, y, map)
     local samples = self.samples
     local last = samples[#samples]
+    self.speed = nil
     if last then
         local gap = time - last.time
         local speed = gap > 0 and math.sqrt((x - last.x) ^ 2 + (y - last.y) ^ 2) / gap or 0
-        if map ~= last.map or gap > MAX_GAP or speed < MIN_SPEED or speed > MAX_SPEED then
+        local known = map == last.map and gap <= MAX_GAP and speed <= MAX_SPEED
+        self.speed = known and speed or nil
+        if not known or speed < MIN_SPEED then
             samples = {}
             self.samples = samples
         end

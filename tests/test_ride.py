@@ -150,3 +150,103 @@ def test_secret_taxi_state_is_not_an_error(game):
     game.wow.secret["secret"] = True
     ride(game, 6, cruising(6)[20])
     assert saved(game, 6)
+
+
+def sail(game, rid, start, end, server=T0):
+    """Sail from path time `start` to `end`, yielding the path time after each second."""
+    loop = TRACKS_LOOP[rid]
+    for i in range(end - start + 1):
+        game.go(boat_at(rid, (start + i) % loop), server + i)
+        yield start + i
+
+
+TRACKS_LOOP = {rid: r["loop"] for rid, r in ROUTES.items()}
+
+
+def test_window_stays_open_for_the_whole_crossing(game):
+    """Menethil (docks 54-114 s into the path) to Theramore (docks 218 s in)."""
+    titles = []
+    for t in sail(game, 6, 105, 222):
+        title, rows = game.ns.GetRows()
+        if title not in titles[-1:]:
+            titles.append(title)
+        if title == "On board":
+            first, second = rows.values()
+            assert (first.destination, second.destination) == ("Theramore", "Menethil Harbor")
+            assert first.status.seconds == pytest.approx(217.99 - t, abs=2)
+            assert first.source == "your ride"
+    assert titles == ["Menethil Harbor", "On board", "Theramore"]
+
+
+@pytest.mark.parametrize("rid", ROUTES)
+def test_window_never_closes_on_any_boat(addon, rid):
+    game, route = Game(addon), ROUTES[rid]
+    for stop in route["stops"]:
+        leave = math.floor(route["clockOffset"] + stop["depart"]) - 3
+        for t in sail(game, rid, leave, leave + 100, T0 + leave * 10):
+            assert game.ns.GetRows()[0], f"closed {t - leave} s after leaving {stop['port']}"
+
+
+def test_walking_or_riding_a_mount_away_closes_it(game):
+    x, y, where = boat_at(6, 60)
+    game.go((x, y, where))
+    assert game.ns.GetRows()[0] == "Menethil Harbor"
+    for i in range(1, 15):
+        game.go((x - 14 * i, y, where), T0 + i)
+    assert game.ns.GetRows()[0] is None
+
+
+def test_flight_path_from_a_dock_closes_it(game):
+    x, y, where = boat_at(6, 60)
+    game.wow.taxi = True
+    for i in range(12):
+        game.go((x - 30 * i, y, where), T0 + i)
+    assert game.ns.GetRows()[0] is None
+
+
+def test_leaving_the_boat_at_sea_closes_it(game):
+    for _ in sail(game, 6, 105, 160):
+        pass
+    assert game.ns.GetRows()[0] == "On board"
+    for i in range(8):
+        game.go((*FAR_AWAY[:2], 530), T0 + 100 + i)
+    assert game.ns.GetRows()[0] is None
+
+
+def test_losing_the_position_closes_it_after_a_minute(game):
+    for _ in sail(game, 6, 105, 160):
+        pass
+    game.go(None, T0 + 80)
+    assert game.ns.GetRows()[0] == "On board"
+    game.go(None, T0 + 130)
+    assert game.ns.GetRows()[0] is None
+
+
+def test_hiding_it_lasts_until_the_next_dock(game):
+    sailing = sail(game, 6, 105, 222)
+    next(sailing)
+    game.slash()
+    seen = {game.ns.GetRows()[0] for _ in sailing}
+    assert seen == {None, "Theramore"}
+
+
+def test_slash_on_board_hides_and_shows(game):
+    for _ in sail(game, 6, 105, 160):
+        pass
+    game.slash()
+    assert game.ns.GetRows()[0] is None
+    game.slash()
+    assert game.ns.GetRows()[0] == "On board"
+
+
+def test_debug_records_positions(game):
+    game.go(FAR_AWAY)
+    assert game.a.lua.globals().DocksideDB.trace is None
+    game.slash("debug")
+    game.go((10, 20, 1), T0 + 1)
+    game.go(None, T0 + 2)
+    trace = [dict(p.items()) for p in game.a.lua.globals().DocksideDB.trace.values()]
+    assert trace == [{"time": T0 + 1, "x": 10, "y": 20, "map": 1}, {"time": T0 + 2}]
+    for i in range(1300):
+        game.go(FAR_AWAY, T0 + 3 + i)
+    assert len(game.a.lua.globals().DocksideDB.trace) == 1200
