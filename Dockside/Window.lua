@@ -2,6 +2,7 @@
 local _, ns = ...
 
 local WIDTH = 290
+local CIRCUIT_WIDTH = 350 -- room for the names of a three-stop boat's whole circuit
 local ROW_HEIGHT = 34
 local LINE_HEIGHT = 44 -- added to a row that shows its route line
 local ABOVE_BORDER = 600 -- the game's window border sits 500 levels up
@@ -87,10 +88,15 @@ end
 -- Sizes the window, centring the rows when the theme needs it taller than they do.
 function window:Layout(rowCount)
     local theme = self.theme
-    local width, needed = WIDTH - 2 * theme.side, theme.top + theme.bottom
-    for i = 1, rowCount do needed = needed + self.rows[i].height end
+    local windowWidth, needed = WIDTH, theme.top + theme.bottom
+    for i = 1, rowCount do
+        local row = self.rows[i]
+        needed = needed + row.height
+        if row.data and #ns.ROUTES[row.data.routeId].stops > 2 then windowWidth = CIRCUIT_WIDTH end
+    end
+    local width = windowWidth - 2 * theme.side
     local spare = math.max(0, theme.minHeight - needed)
-    frame:SetHeight(needed + spare)
+    frame:SetSize(windowWidth, needed + spare)
 
     local y = -theme.top - spare / 2
     for i = 1, rowCount do

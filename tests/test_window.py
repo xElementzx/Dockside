@@ -369,3 +369,36 @@ def test_circuit_on_board_starts_at_menethil(env):
     assert env.ns.window.title.text == "On board"
     assert names(visible_rows(env)[0].line) == ["Menethil", "Southshore", "Auberdine", "Menethil"]
     assert len(visible_rows(env)) == 3
+
+
+# How wide the names are drawn in the game, measured from a screenshot.
+NAME_WIDTHS = {"Menethil": 48, "Southshore": 61, "Auberdine": 57}
+
+
+@pytest.mark.parametrize("theme", ["forever", "classic", "tooltip", "minimal"])
+@pytest.mark.parametrize("first", [1, 2, 3])
+def test_circuit_names_have_room(env, theme, first):
+    go(env, *MENETHIL)
+    slash(env, "theme " + theme)
+    line = visible_rows(env)[0].line
+    route = env.ns.ROUTES[5]
+    line.Update(line, route, first, T0, T0 + 10, None, 0)
+    shown = [n.text for n in line.names.values()]
+    edges = []
+    for i, name in enumerate(shown):
+        width = NAME_WIDTHS[name]
+        middle = 12 + i / 3 * (line.width - 24)
+        left = 0 if i == 0 else line.width - width if i == 3 else middle - width / 2
+        edges.append((left, left + width))
+    assert all(b[0] - a[1] >= 14 for a, b in zip(edges, edges[1:])), (shown, edges)
+
+
+def test_only_a_circuit_widens_the_window(env):
+    go(env, *MENETHIL)
+    frame = env.ns.window.frame
+    assert frame.width == 350
+    env.ns.ToggleLine()
+    assert frame.width == 290
+    env.ns.ToggleLine()
+    go(env, 1318, -4658, 1)
+    assert frame.width == 290
