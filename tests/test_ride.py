@@ -261,8 +261,8 @@ def recorded(rid):
                 for r in csv.DictReader(f)]
 
 
-@pytest.mark.parametrize("rid", [11, 14])
-def test_recorded_crossings(game, rid):
+@pytest.mark.parametrize("rid,most_error", [(5, 2.5), (11, 1.5), (14, 1.5)])
+def test_recorded_crossings(game, rid, most_error):
     titles = []
     for time, place in recorded(rid):
         game.go(place, time)
@@ -272,7 +272,7 @@ def test_recorded_crossings(game, rid):
     assert saved(game, rid), "the ride was not recognised"
     assert [r for r in ROUTES if saved(game, r)] == [rid]
     counter_start = time // (2**32 / 1000) * (2**32 / 1000)
-    assert error(game, rid, counter_start) < 1.5
+    assert error(game, rid, counter_start) < most_error
     assert "On board" in titles and None not in titles
 
 
@@ -344,3 +344,17 @@ def test_not_on_board_when_left_on_the_dock(game, move):
         step = max(0, min(8, t - 262))
         game.go((x + move[0] * step, y + move[1] * step, 0), T0 + t)
         assert game.ns.GetRows()[0] == "Southshore", t
+
+
+def test_recorded_circuit(game):
+    """All the way round from Southshore, where the boat pulled in after 30 seconds' wait."""
+    seen = []
+    for time, place in recorded(5):
+        game.go(place, time)
+        title, rows = game.rows()
+        row = next(iter(r for r in rows.values() if r.routeId == 5))
+        state = title, "docked" if row.status.docked else "left" if row.left else "sailing"
+        if state not in seen[-1:]:
+            seen.append(state)
+    leg = lambda port: [(port, "sailing"), (port, "docked"), (port, "left"), ("On board", "sailing")]
+    assert seen == leg("Southshore") + leg("Auberdine") + leg("Menethil Harbor") + leg("Southshore")[:2]
