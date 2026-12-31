@@ -47,6 +47,12 @@
 > each port, or leaves the one it's at, so the "arrives in" wording and the list of stops on board
 > only appear when the route line is off. Where a time came from is a short tag on the right, and
 > times from other players show the channel they came over.
+>
+> **Changed in 0.10.0: sharing.** Dockside users share rides over the hidden prefix `Dockside`.
+> `Q1 5,6` asks about boats 5 and 6; `R1 6:start:observed` answers with the server time the loop
+> was at 0 and when it was ridden. A ride is shared on reaching the next dock, and answers go to the
+> channel that asked, after 1-4 seconds, unless someone else answers first, and at most once a
+> minute for each boat. Heard times are never passed on, and nothing is shared in instances.
 
 Status: approved by the author, 2026-12-31. "Dockside" is a working name.
 

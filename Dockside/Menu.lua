@@ -58,7 +58,8 @@ local function build(parent)
     y = y - GAP
     addItem(y, "Route line", function() return ns.settings.line end, ns.ToggleLine)
     addItem(y - ROW_HEIGHT, "30-second alert", function() return ns.settings.alert end, ns.ToggleAlert)
-    y = y - 2 * ROW_HEIGHT - GAP
+    addItem(y - 2 * ROW_HEIGHT, "Share my rides", function() return ns.settings.share end, ns.ToggleShare)
+    y = y - 3 * ROW_HEIGHT - GAP
     addItem(y, "Hide until the next dock", function() return false end, ns.Close, true)
     frame:SetSize(WIDTH, -y + ROW_HEIGHT + PADDING)
 

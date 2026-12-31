@@ -14,9 +14,13 @@ local MOVING_TOGETHER = 2.5 -- the most yards a second you and the boat can diff
 local LOST_AFTER = 60      -- seconds without a speed, for loading screens
 local TRACE_LENGTH = 1200
 
+local ANSWER_ON = { RAID = true, PARTY = true, GUILD = true, YELL = true }
+
 local store
 local ride            -- your last few positions
 local ridingRoute     -- the boat this ride has already timed
+local sharing         -- answers to other Dockside users
+local justRode        -- a boat timed by this ride and not shared yet
 local ridingSpeed     -- how fast it was going then
 local aboard = false  -- being carried at boat speed, away from any dock
 local boarded         -- the boat you were seen moving off with, before a ride is timed
@@ -160,6 +164,7 @@ local function checkRide()
     ridingSpeed = speed
     local route = ns.ROUTES[routeId]
     ns.SetRide(routeId, pathStart + route.clockOffset)
+    justRode = routeId
     ridingRoute = routeId
 end
 
@@ -247,7 +252,8 @@ local function updateView()
     end
 end
 
-local function send(request)
+-- Everyone who might be running Dockside or the others: your group, guild and people nearby.
+local function channelsToUse()
     local channels = {}
     if IsInRaid() then
         channels[1] = "RAID"
@@ -256,8 +262,33 @@ local function send(request)
     end
     if IsInGuild() then channels[#channels + 1] = "GUILD" end
     channels[#channels + 1] = "YELL"
-    for _, channel in ipairs(channels) do
-        pcall(C_ChatInfo.SendAddonMessage, request.prefix, request.text, channel)
+    return channels
+end
+
+local function send(prefix, text, channel)
+    pcall(C_ChatInfo.SendAddonMessage, prefix, text, channel)
+end
+
+-- Tells a channel about boats you've ridden yourself, never ones you heard about.
+local function shareRides(channel, routeIds)
+    local rides, now = {}, ns.Now()
+    for _, routeId in ipairs(routeIds) do
+        local r = store:Ride(routeId, now)
+        if r then rides[#rides + 1] = { routeId = routeId, start = r.start, observed = r.observed } end
+    end
+    if #rides > 0 then send("Dockside", ns.Messages.Share(rides), channel) end
+end
+
+local function shareTimes()
+    local due = sharing:Due(GetTime())
+    if not ns.settings.share or IsInInstance() then return end
+    for channel, routeIds in pairs(due) do shareRides(channel, routeIds) end
+    if justRode and nearPort then
+        for _, channel in ipairs(channelsToUse()) do
+            shareRides(channel, { justRode })
+            sharing:Answered(channel, justRode, GetTime())
+        end
+        justRode = nil
     end
 end
 
@@ -265,14 +296,18 @@ local function askForSightings(rows)
     if IsInInstance() then return end
     local now = GetTime()
     for _, request in ipairs(ns.Messages.Requests()) do
-        local wanted = false
+        local wanted = {}
         for _, row in ipairs(rows) do
-            if row.estimated and ns.ROUTES[row.routeId][request.flag] then wanted = true end
+            if row.estimated and (not request.flag or ns.ROUTES[row.routeId][request.flag]) then
+                wanted[#wanted + 1] = row.routeId
+            end
         end
+        table.sort(wanted)
         local last = askedAt[request.prefix]
-        if wanted and (not last or now - last >= ASK_EVERY) then
+        if #wanted > 0 and (not last or now - last >= ASK_EVERY) then
             askedAt[request.prefix] = now
-            send(request)
+            local text = request.build and request.build(wanted) or request.text
+            for _, channel in ipairs(channelsToUse()) do send(request.prefix, text, channel) end
         end
     end
 end
@@ -300,6 +335,7 @@ local function tick()
         askForSightings(rows)
         checkAlerts(rows)
     end
+    shareTimes()
     refreshWindow()
 end
 
@@ -310,6 +346,11 @@ local function onAddonMessage(prefix, text, channel, sender)
     local sightings, used = ns.Messages.Decode(prefix, text, now), 0
     for _, s in ipairs(sightings) do
         if store:SetHeard(s.routeId, s.start, s.observed, s.source, now, channel) then used = used + 1 end
+        if prefix == "Dockside" then sharing:Answered(channel, s.routeId, GetTime()) end
+    end
+    -- A whisper or say has no channel to answer on.
+    if ANSWER_ON[channel] and ns.settings.share then
+        sharing:Asked(channel, ns.Messages.Wanted(prefix, text), GetTime())
     end
     if debugging then
         say(("%s from %s over %s: %d sightings, %d used"):format(prefix, sender, channel, #sightings, used))
@@ -337,6 +378,10 @@ end
 function ns.ToggleAlert()
     ns.settings.alert = not ns.settings.alert
     say("alert " .. (ns.settings.alert and "on" or "off"))
+end
+
+function ns.ToggleShare()
+    ns.settings.share = not ns.settings.share
 end
 
 function ns.ToggleLine()
@@ -378,10 +423,11 @@ local function login(frame)
     ns.settings = subtable(DocksideDB, "settings")
     if type(ns.settings.alert) ~= "boolean" then ns.settings.alert = true end
     if type(ns.settings.line) ~= "boolean" then ns.settings.line = true end
+    if type(ns.settings.share) ~= "boolean" then ns.settings.share = true end
     if ns.Themes and not ns.Themes.Find(ns.settings.theme) then ns.settings.theme = ns.Themes.default end
     store = ns.Anchors.New(subtable(subtable(DocksideDB, "realms"), GetRealmName()))
 
-    ride = ns.Ride.New()
+    ride, sharing = ns.Ride.New(), ns.Share.New()
     for _, request in ipairs(ns.Messages.Requests()) do
         C_ChatInfo.RegisterAddonMessagePrefix(request.prefix)
         listening[request.prefix] = true

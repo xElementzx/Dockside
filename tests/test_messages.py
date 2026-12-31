@@ -89,7 +89,7 @@ def test_bad_messages_give_nothing(env, prefix, text):
 
 
 def test_requests(env):
-    requests = {r.prefix: r.text for r in env.ns.Messages.Requests().values()}
+    requests = {r.prefix: r.text for r in env.ns.Messages.Requests().values() if r.text}
     assert requests == {
         "NauticSync": nauticus.message([(i, None) for i in (1, 2, 3, 4, 6, 7, 8, 11, 14)]),
         "FTrans2": "Q|5"}

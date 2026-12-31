@@ -1,6 +1,6 @@
 import pytest
 
-FILES = ["Routes.lua", "Tracks.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Ride.lua", "Core.lua", "Themes.lua", "RouteLine.lua", "Menu.lua", "Window.lua"]
+FILES = ["Routes.lua", "Tracks.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Share.lua", "Ride.lua", "Core.lua", "Themes.lua", "RouteLine.lua", "Menu.lua", "Window.lua"]
 
 
 @pytest.fixture
@@ -195,17 +195,17 @@ def test_right_click_menu(env):
     frame.scripts.OnMouseUp(frame, "LeftButton")
     assert env.ns.Menu.frame is None
     items = open_menu(env)
-    assert list(items) == ["WoW: Forever", "Classic", "Tooltip", "Minimal", "Route line", "30-second alert",
+    assert list(items) == ["WoW: Forever", "Classic", "Tooltip", "Minimal", "Route line", "30-second alert", "Share my rides",
                            "Hide until the next dock"]
     assert env.ns.Menu.frame.shown is True
     assert list(env.ns.Menu.frame.point.values())[3:] == [150, 100]  # at the cursor
-    assert ticked(env) == ["WoW: Forever", "Route line", "30-second alert"]
+    assert ticked(env) == ["WoW: Forever", "Route line", "30-second alert", "Share my rides"]
     click(env, items["Minimal"])
     click(env, items["Route line"])
     click(env, items["30-second alert"])
     assert shown_chromes(env) == ["minimal"]
     assert (env.ns.settings.line, env.ns.settings.alert) == (False, False)
-    assert ticked(env) == ["Minimal"]
+    assert ticked(env) == ["Minimal", "Share my rides"]
     assert env.ns.Menu.frame.shown is True
     click(env, items["Hide until the next dock"])
     assert env.ns.Menu.frame.shown is False and frame.shown is False
