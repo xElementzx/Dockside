@@ -1,0 +1,53 @@
+# Pushing a tag like v1.2.0 runs the tests, checks the tag matches the .toc
+# version, zips the addon and publishes a GitHub release.
+#
+# Tags containing "-alpha" or "-beta" are marked as pre-releases.
+# CurseForge isn't uploaded from here: upload the release's zip there.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the changelog needs the previous tag
+
+      - name: Zip
+        run: python3 tools/package.py "$GITHUB_REF_NAME"
+
+      - name: Changelog
+        run: |
+          previous=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          if [ -n "$previous" ]; then
+            git log --no-merges --format='- %s' "$previous..$GITHUB_REF_NAME" > CHANGELOG.md
+          else
+            echo "First release." > CHANGELOG.md
+          fi
+          cat CHANGELOG.md
+
+      # Re-runnable: if the release already exists, its zip is replaced.
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_REF_NAME" in *-alpha*|*-beta*) prerelease=--prerelease ;; *) prerelease= ;; esac
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Dockside ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md $prerelease
+          fi

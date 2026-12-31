@@ -7,7 +7,8 @@ small window shows when each boat arrives or leaves.
 
 ## Install
 
-Copy the `Dockside` folder into the Forever client's `Interface/AddOns` folder, then
+Download the zip from the [latest release](https://github.com/xElementzx/Dockside/releases/latest)
+and unzip it. Copy the `Dockside` folder into the Forever client's `Interface/AddOns` folder, then
 type `/reload`, or start the game if it isn't running.
 
 ## Use
@@ -56,6 +57,10 @@ number on wago.tools, set `BUILD` in `tools/make_routes.py`, and run
 `python tools/make_routes.py --fetch BUILD`.
 
 The pictures in `Dockside/Media` are drawn by `python tools/make_art.py`.
+
+Each change gets its own branch and pull request, which runs the tests. To release, raise the
+version in `Dockside/Dockside.toc`, then tag that commit on `main` with the same version, such as
+`v1.2.0`. GitHub builds the zip and publishes the release.
 
 ## Licence
 
