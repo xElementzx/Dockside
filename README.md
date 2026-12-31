@@ -13,7 +13,8 @@ type `/reload`, or start the game if it isn't running.
 The window stays open while you're on a boat, showing when you reach each stop.
 
 Under each boat's time, a little ship sails along a line from where it left to where it's
-going, showing roughly where it is now. The three-stop boat (Menethil Harbor, Southshore,
+going, showing roughly where it is now. Once a boat has left your dock, its time reads "back in"
+until it reaches the other side. The three-stop boat (Menethil Harbor, Southshore,
 Auberdine) shows its whole circuit, with the stop it's at or heading for lit up.
 
 Drag the window to move it. Its **X** hides it until the next dock. Right-click it to pick a
@@ -24,8 +25,7 @@ predict them all. Predictions start with `~` and are usually within a few second
 within about 25 on the Zephras Isle routes.
 
 An actual sighting replaces the prediction. Ride a boat and Dockside times it from your
-position, to within about 2 seconds. It says so in chat, and the time is remembered for that
-realm. If another player with Nauticus or ForeverTransport is nearby, or in your guild or
+position, to within about 2 seconds, and remembers it for that realm. If another player with Nauticus or ForeverTransport is nearby, or in your guild or
 group, Dockside may get a time from them. Your own ride always wins.
 
 | You see | It means |
@@ -49,8 +49,10 @@ Dockside never joins a chat channel or changes your channel order.
     .venv/Scripts/python -m pip install -r requirements-dev.txt
     .venv/Scripts/python -m pytest
 
-`Dockside/Routes.lua` and `Dockside/Tracks.lua` are generated.
-The pictures in `Dockside/Media` are drawn by `python tools/make_art.py`. After a game patch, find the build number on wago.tools,
-set `BUILD` in `tools/make_routes.py`, and run `python tools/make_routes.py --fetch BUILD`.
+`Dockside/Routes.lua` and `Dockside/Tracks.lua` are generated. After a game patch, find the build
+number on wago.tools, set `BUILD` in `tools/make_routes.py`, and run
+`python tools/make_routes.py --fetch BUILD`.
+
+The pictures in `Dockside/Media` are drawn by `python tools/make_art.py`.
 
 See [CREDITS.md](CREDITS.md).
