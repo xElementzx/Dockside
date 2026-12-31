@@ -198,3 +198,19 @@ def test_right_click_without_the_menu_api(env):
     frame = env.ns.window.frame
     frame.scripts.OnMouseUp(frame, "RightButton")
     assert "themes are" in printed(env)[0]
+
+
+def test_one_boat_window_is_tall_enough_for_the_games_corners(env):
+    """The bottom corners are about 90 tall and stick out of the top of a shorter window."""
+    window = env.ns.window
+    go(env, -1100, -555, 0)
+    assert len(visible_rows(env)) == 1
+    assert window.frame.height == 110
+    assert visible_rows(env)[0].frame.point[3] == -32 - 17  # centred in the spare 34
+    go(env, *MENETHIL)
+    assert window.frame.height == 110
+    assert [r.frame.point[3] for r in visible_rows(env)] == [-32, -66]
+    slash(env, "theme minimal")
+    go(env, -1100, -555, 0)
+    assert window.frame.height == 64
+    assert visible_rows(env)[0].frame.point[3] == -26

@@ -43,6 +43,7 @@ function methods:Show() self.shown = true end
 function methods:Hide() self.shown = false end
 function methods:SetShown(shown) self.shown = shown and true or false end
 function methods:IsShown() return self.shown end
+function methods:SetHeight(height) self.height = height end
 function methods:SetPoint(...) self.point = { ... } end
 function methods:GetPoint() return "CENTER", nil, "CENTER", 12, 34 end
 function methods:GetFrameLevel() return 1 end

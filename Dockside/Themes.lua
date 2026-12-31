@@ -55,8 +55,9 @@ end
 -- distance from the top, and titleX shifts it sideways. close: the close button's size and offset from the top right.
 Themes.forever = {
     name = "WoW: Forever", background = gameWindow, button = gameCloseButton,
-    -- This frame's art starts about 6 in from its left edge, hence titleX.
-    top = 32, side = 18, bottom = 10, minHeight = 78, titleX = 3, titleY = 6, centered = true,
+    -- This frame's art starts about 6 in from its left edge, hence titleX. Its bottom
+    -- corners are about 90 tall, and stick out of the top of a shorter window.
+    top = 32, side = 18, bottom = 10, minHeight = 110, titleX = 3, titleY = 6, centered = true,
     close = { size = 18, x = -8, y = -4 },
 }
 Themes.classic = {

@@ -26,7 +26,7 @@ local content = CreateFrame("Frame", nil, frame)
 content:SetAllPoints()
 local title = content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 
-local window = { frame = frame, title = title, rows = {}, chromes = {} }
+local window = { frame = frame, title = title, rows = {}, chromes = {}, spare = 0 }
 ns.window = window
 
 frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
@@ -69,7 +69,8 @@ end
 function window:PlaceRow(row, index)
     row.frame:SetSize(WIDTH - 2 * self.theme.side, ROW_HEIGHT)
     row.frame:ClearAllPoints()
-    row.frame:SetPoint("TOPLEFT", self.theme.side, -self.theme.top - (index - 1) * ROW_HEIGHT)
+    row.frame:SetPoint("TOPLEFT", self.theme.side,
+        -self.theme.top - self.spare / 2 - (index - 1) * ROW_HEIGHT)
 end
 
 function window:ApplyTheme()
@@ -87,6 +88,14 @@ function window:ApplyTheme()
     else
         title:SetPoint("TOPLEFT", theme.side, -theme.titleY)
     end
+end
+
+-- Sizes the window, centring the rows when the theme needs it taller than they do.
+function window:Layout(rowCount)
+    local theme = self.theme
+    local needed = theme.top + rowCount * ROW_HEIGHT + theme.bottom
+    self.spare = math.max(0, theme.minHeight - needed)
+    frame:SetHeight(needed + self.spare)
     for i, row in ipairs(self.rows) do self:PlaceRow(row, i) end
 end
 
@@ -111,9 +120,8 @@ frame:SetScript("OnMouseUp", function(_, button)
     if button == "RightButton" then openMenu() end
 end)
 
-local function createRow(index)
+local function createRow()
     local row = { frame = CreateFrame("Frame", nil, content) }
-    window:PlaceRow(row, index)
 
     row.destination = row.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     row.destination:SetPoint("TOPLEFT")
@@ -134,7 +142,7 @@ function window:Refresh()
     self:ApplyTheme()
     title:SetText(port)
     for i, data in ipairs(rows) do
-        local row = self.rows[i] or createRow(i)
+        local row = self.rows[i] or createRow()
         self.rows[i] = row
         local destination, time, source = ns.RowText(data)
         row.destination:SetText(destination)
@@ -143,8 +151,7 @@ function window:Refresh()
         row.frame:Show()
     end
     for i = #rows + 1, #self.rows do self.rows[i].frame:Hide() end
-    local theme = self.theme
-    frame:SetHeight(math.max(theme.minHeight, theme.top + #rows * ROW_HEIGHT + theme.bottom))
+    self:Layout(#rows)
     frame:Show()
 end
 
