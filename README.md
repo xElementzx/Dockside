@@ -12,8 +12,11 @@ type `/reload`, or start the game if it isn't running.
 
 The window stays open while you're on a boat, showing when you reach each stop.
 
+Under each boat's time, a little ship sails along a line from where it left to where it's
+going, showing roughly where it is now.
+
 Drag the window to move it. Its **X** hides it until the next dock. Right-click it to pick a
-theme or turn the alert on or off.
+theme, or to turn the route line or the alert on or off.
 
 It works as soon as you log in. Every boat follows the server's clock, so Dockside can
 predict them all. Predictions start with `~` and are usually within a few seconds, or
@@ -45,7 +48,8 @@ Dockside never joins a chat channel or changes your channel order.
     .venv/Scripts/python -m pip install -r requirements-dev.txt
     .venv/Scripts/python -m pytest
 
-`Dockside/Routes.lua` and `Dockside/Tracks.lua` are generated. After a game patch, find the build number on wago.tools,
+`Dockside/Routes.lua` and `Dockside/Tracks.lua` are generated.
+The pictures in `Dockside/Media` are drawn by `python tools/make_art.py`. After a game patch, find the build number on wago.tools,
 set `BUILD` in `tools/make_routes.py`, and run `python tools/make_routes.py --fetch BUILD`.
 
 See [CREDITS.md](CREDITS.md).

@@ -295,7 +295,7 @@ def test_toc_lists_every_file():
     toc = (ADDON / "Dockside.toc").read_text(encoding="utf-8")
     assert "## Interface: 16001" in toc and "## SavedVariables: DocksideDB" in toc
     listed = [l for l in toc.splitlines() if l.endswith(".lua")]
-    assert listed == FILES + ["Themes.lua", "Window.lua"]
+    assert listed == FILES + ["Themes.lua", "RouteLine.lua", "Window.lua"]
     assert all((ADDON / f).exists() for f in FILES)
 
 

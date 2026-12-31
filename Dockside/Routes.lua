@@ -4,7 +4,7 @@ local _, ns = ...
 
 ns.ROUTES = {
     [1] = {
-        id = 1, loop = 356.2872, unverified = false, nauticus = true, forevertransport = true,
+        id = 1, kind = "zeppelin", loop = 356.2872, unverified = false, nauticus = true, forevertransport = true,
         clockOffset = 49.776, nauticusOffset = 0,
         stops = {
             { port = "Orgrimmar", name = "Orgrimmar", arrive = 0, depart = 60, map = 1, x = 1318.107, y = -4658.047 },
@@ -12,7 +12,7 @@ ns.ROUTES = {
         },
     },
     [2] = {
-        id = 2, loop = 303.4662, unverified = false, nauticus = true, forevertransport = true,
+        id = 2, kind = "zeppelin", loop = 303.4662, unverified = false, nauticus = true, forevertransport = true,
         clockOffset = 203.582, nauticusOffset = 0,
         stops = {
             { port = "Orgrimmar", name = "Orgrimmar", arrive = 0, depart = 60, map = 1, x = 1360.854, y = -4631.312 },
@@ -20,7 +20,7 @@ ns.ROUTES = {
         },
     },
     [3] = {
-        id = 3, loop = 335.2972, unverified = false, nauticus = true, forevertransport = true,
+        id = 3, kind = "zeppelin", loop = 335.2972, unverified = false, nauticus = true, forevertransport = true,
         clockOffset = 233.158, nauticusOffset = 0,
         stops = {
             { port = "Undercity", name = "Undercity", arrive = 0, depart = 60, map = 0, x = 2062.599, y = 235.264 },
@@ -28,7 +28,7 @@ ns.ROUTES = {
         },
     },
     [4] = {
-        id = 4, loop = 350.82235, unverified = false, nauticus = true, forevertransport = true,
+        id = 4, kind = "boat", loop = 350.82235, unverified = false, nauticus = true, forevertransport = true,
         clockOffset = 66.859, nauticusOffset = 0,
         stops = {
             { port = "Ratchet", name = "Ratchet", arrive = 0, depart = 60, map = 1, x = -1005.613, y = -3841.648 },
@@ -36,7 +36,7 @@ ns.ROUTES = {
         },
     },
     [5] = {
-        id = 5, loop = 486.20714, unverified = false, nauticus = false, forevertransport = true,
+        id = 5, kind = "boat", loop = 486.20714, unverified = false, nauticus = false, forevertransport = true,
         clockOffset = 43.527, nauticusOffset = 0,
         stops = {
             { port = "Menethil Harbor", name = "Menethil Harbor", arrive = 0, depart = 60, map = 0, x = -3709.475, y = -575.099 },
@@ -45,7 +45,7 @@ ns.ROUTES = {
         },
     },
     [6] = {
-        id = 6, loop = 329.31492, unverified = false, nauticus = true, forevertransport = true,
+        id = 6, kind = "boat", loop = 329.31492, unverified = false, nauticus = true, forevertransport = true,
         clockOffset = 54.308, nauticusOffset = 0,
         stops = {
             { port = "Menethil Harbor", name = "Menethil Harbor", arrive = 0, depart = 60, map = 0, x = -3905.225, y = -585.808 },
@@ -53,7 +53,7 @@ ns.ROUTES = {
         },
     },
     [7] = {
-        id = 7, loop = 316.10283, unverified = false, nauticus = true, forevertransport = true,
+        id = 7, kind = "boat", loop = 316.10283, unverified = false, nauticus = true, forevertransport = true,
         clockOffset = 42.034, nauticusOffset = 0,
         stops = {
             { port = "Rut'theran", name = "Rut'theran", arrive = 0, depart = 60, map = 1, x = 8532.013, y = 1023.708 },
@@ -61,7 +61,7 @@ ns.ROUTES = {
         },
     },
     [8] = {
-        id = 8, loop = 317.0442, unverified = false, nauticus = true, forevertransport = true,
+        id = 8, kind = "boat", loop = 317.0442, unverified = false, nauticus = true, forevertransport = true,
         clockOffset = 287.043, nauticusOffset = 0,
         stops = {
             { port = "Feathermoon", name = "Feathermoon", arrive = 0, depart = 60, map = 1, x = -4197.309, y = 3286.631 },
@@ -69,7 +69,7 @@ ns.ROUTES = {
         },
     },
     [11] = {
-        id = 11, loop = 246.63489, unverified = false, nauticus = true, forevertransport = true,
+        id = 11, kind = "boat", loop = 246.63489, unverified = false, nauticus = true, forevertransport = true,
         clockOffset = 161.679, nauticusOffset = 17.47,
         stops = {
             { port = "Stormwind Harbor", name = "Stormwind Harbor", arrive = 0, depart = 60, map = 0, x = -8654.459, y = 1344.437 },
@@ -77,7 +77,7 @@ ns.ROUTES = {
         },
     },
     [12] = {
-        id = 12, loop = 346.7597, unverified = true, nauticus = false, forevertransport = false,
+        id = 12, kind = "zeppelin", loop = 346.7597, unverified = true, nauticus = false, forevertransport = false,
         clockOffset = 241.841, nauticusOffset = 0,
         stops = {
             { port = "Windshapers Dock", name = "Zephras Isle", arrive = 0, depart = 30, map = 2991, x = 1952.103, y = 1017.112 },
@@ -85,7 +85,7 @@ ns.ROUTES = {
         },
     },
     [13] = {
-        id = 13, loop = 358.8131, unverified = true, nauticus = false, forevertransport = false,
+        id = 13, kind = "zeppelin", loop = 358.8131, unverified = true, nauticus = false, forevertransport = false,
         clockOffset = 252.775, nauticusOffset = 0,
         stops = {
             { port = "High Order Dock", name = "Zephras Isle", arrive = 0, depart = 60, map = 2991, x = 1848.285, y = 569.149 },
@@ -93,7 +93,7 @@ ns.ROUTES = {
         },
     },
     [14] = {
-        id = 14, loop = 271.03494, unverified = false, nauticus = true, forevertransport = true,
+        id = 14, kind = "boat", loop = 271.03494, unverified = false, nauticus = true, forevertransport = true,
         clockOffset = 174.384, nauticusOffset = 0,
         stops = {
             { port = "Powderfuse Port", name = "Powderfuse Port", arrive = 0, depart = 60, map = 0, x = -8232.299, y = -5800.788 },

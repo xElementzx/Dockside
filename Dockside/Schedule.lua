@@ -28,6 +28,38 @@ function Schedule.ClockStart(route, now)
     return Schedule.CounterStart(now) + route.clockOffset
 end
 
+-- Top speed 30 yards a second, reached and lost at 1 yard a second each second.
+local TOP_SPEED = 30
+
+-- How much of a crossing lasting `total` seconds is done after `gone` seconds.
+local function sailed(gone, total)
+    local ramp = math.min(TOP_SPEED, total / 2)
+    local length = ramp * (total - ramp)
+    if gone < ramp then return gone * gone / 2 / length end
+    if gone > total - ramp then return 1 - (total - gone) ^ 2 / 2 / length end
+    return (ramp * ramp / 2 + ramp * (gone - ramp)) / length
+end
+
+-- The crossing the boat is on: the stops it's between and how far along it is.
+-- At a dock, that's the next crossing, not yet begun.
+function Schedule.Progress(route, start, now, loop)
+    loop = loop or route.loop
+    local time = (now - start) % loop
+    for i, stop in ipairs(route.stops) do
+        local nextIndex = i % #route.stops + 1
+        if time >= stop.arrive and time < stop.depart then
+            return { from = i, to = nextIndex, fraction = 0, docked = true }
+        end
+        local arrive = nextIndex == 1 and loop or route.stops[nextIndex].arrive
+        if time >= stop.depart and time < arrive then
+            return {
+                from = i, to = nextIndex, docked = false,
+                fraction = sailed(time - stop.depart, arrive - stop.depart),
+            }
+        end
+    end
+end
+
 function Schedule.StartFrom(route, stopIndex, arrivedAt)
     return arrivedAt - route.stops[stopIndex].arrive
 end

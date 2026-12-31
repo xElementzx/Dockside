@@ -35,3 +35,18 @@ def test_next_stop_wraps(env):
 
 def test_format(env):
     assert [env.ns.Schedule.Format(s) for s in (134.9, 59, 0, -3)] == ["2:14", "0:59", "0:00", "0:00"]
+
+
+@pytest.mark.parametrize("now,expected", [
+    (1000, (1, 2, 0, True)), (1059, (1, 2, 0, True)),          # docked at First, bound for Second
+    (1105, (1, 2, 0.5, False)),                                # halfway through the crossing
+    (1150, (2, 1, 0, True)), (1255, (2, 1, 0.5, False))])
+def test_progress(env, now, expected):
+    p = env.ns.Schedule.Progress(env.route, 1000, now)
+    assert (p["from"], p.to, p.fraction, p.docked) == pytest.approx(expected)
+
+
+def test_progress_starts_and_ends_slowly_and_never_goes_back(env):
+    seen = [env.ns.Schedule.Progress(env.route, 1000, 1060 + i).fraction for i in range(90)]
+    assert seen == sorted(seen)
+    assert seen[0] == 0 and seen[5] < 0.02 and seen[84] > 0.98 and seen[89] < 1

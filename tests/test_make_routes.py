@@ -85,3 +85,8 @@ def test_flags():
 def test_checked_in_lua_is_current():
     text = (ROOT / "Dockside" / "Routes.lua").read_text(encoding="utf-8")
     assert text == make_routes.to_lua(list(BUILT.values()))
+
+
+def test_kinds():
+    assert [i for i, r in BUILT.items() if r["kind"] == "zeppelin"] == [1, 2, 3, 12, 13]
+    assert 'kind = "zeppelin"' in make_routes.to_lua(list(BUILT.values()))

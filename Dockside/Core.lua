@@ -77,18 +77,22 @@ local function destination(route, stopIndex)
     return table.concat(names, ", ")
 end
 
+local function makeRow(id, stopIndex, name, now)
+    local route, best = ns.ROUTES[id], store:Best(id, now)
+    return {
+        routeId = id, stopIndex = stopIndex, destination = name, start = best.start, loop = best.loop,
+        status = ns.Schedule.Status(route, stopIndex, best.start, now, best.loop),
+        source = best.source, disputed = best.disputed, estimated = best.estimated,
+        unverified = route.unverified, line = true,
+    }
+end
+
 local function rowsFor(port)
     local rows, now = {}, ns.Now()
     for id, route in pairs(ns.ROUTES) do
         for stopIndex, stop in ipairs(route.stops) do
             if stop.port == port then
-                local best = store:Best(id, now)
-                rows[#rows + 1] = {
-                    routeId = id, stopIndex = stopIndex, destination = destination(route, stopIndex),
-                    status = ns.Schedule.Status(route, stopIndex, best.start, now, best.loop),
-                    source = best.source, disputed = best.disputed, estimated = best.estimated,
-                    unverified = route.unverified,
-                }
+                rows[#rows + 1] = makeRow(id, stopIndex, destination(route, stopIndex), now)
             end
         end
     end
@@ -98,17 +102,12 @@ end
 
 -- Every stop of the boat you're on, the next one first.
 local function rowsOnBoard(id)
-    local rows, now, route = {}, ns.Now(), ns.ROUTES[id]
-    local best = store:Best(id, now)
-    for stopIndex, stop in ipairs(route.stops) do
-        rows[stopIndex] = {
-            routeId = id, stopIndex = stopIndex, destination = stop.name,
-            status = ns.Schedule.Status(route, stopIndex, best.start, now, best.loop),
-            source = best.source, disputed = best.disputed, estimated = best.estimated,
-            unverified = route.unverified,
-        }
+    local rows, now = {}, ns.Now()
+    for stopIndex, stop in ipairs(ns.ROUTES[id].stops) do
+        rows[stopIndex] = makeRow(id, stopIndex, stop.name, now)
     end
     table.sort(rows, function(a, b) return a.status.seconds < b.status.seconds end)
+    for i = 2, #rows do rows[i].line = false end -- it's the same boat
     return rows
 end
 
@@ -289,6 +288,11 @@ function ns.ToggleAlert()
     say("alert " .. (ns.settings.alert and "on" or "off"))
 end
 
+function ns.ToggleLine()
+    ns.settings.line = not ns.settings.line
+    refreshWindow()
+end
+
 local function onSlash(text)
     text = text:lower():match("^%s*(.-)%s*$")
     if text == "alert" then
@@ -322,6 +326,7 @@ local function login(frame)
     if type(DocksideDB) ~= "table" then DocksideDB = {} end
     ns.settings = subtable(DocksideDB, "settings")
     if type(ns.settings.alert) ~= "boolean" then ns.settings.alert = true end
+    if type(ns.settings.line) ~= "boolean" then ns.settings.line = true end
     if ns.Themes and not ns.Themes.Find(ns.settings.theme) then ns.settings.theme = ns.Themes.default end
     store = ns.Anchors.New(subtable(subtable(DocksideDB, "realms"), GetRealmName()))
 

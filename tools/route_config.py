@@ -12,7 +12,7 @@ Except for route 14, these lengths were measured by Azeroth Tripview (see CREDIT
 
 def _route(id, path, loop, stops, **extra):
     base = dict(id=id, path=path, stops=stops, loop=loop, adjust_leg=1,
-                unverified=False, nauticus=True, forevertransport=True, nauticusOffset=0)
+                kind="boat", unverified=False, nauticus=True, forevertransport=True, nauticusOffset=0)
     base.update(extra)
     return base
 
@@ -22,9 +22,9 @@ def _stop(nodes, port, name=None, wait=None):
 
 
 ROUTES = [
-    _route(1, 302, 356.28720, [_stop(7, "Orgrimmar"), _stop(28, "Undercity")]),
-    _route(2, 285, 303.46620, [_stop(20, "Orgrimmar"), _stop(4, "Grom'gol")]),
-    _route(3, 301, 335.29720, [_stop(21, "Undercity"), _stop(5, "Grom'gol")]),
+    _route(1, 302, 356.28720, [_stop(7, "Orgrimmar"), _stop(28, "Undercity")], kind="zeppelin"),
+    _route(2, 285, 303.46620, [_stop(20, "Orgrimmar"), _stop(4, "Grom'gol")], kind="zeppelin"),
+    _route(3, 301, 335.29720, [_stop(21, "Undercity"), _stop(5, "Grom'gol")], kind="zeppelin"),
     _route(4, 241, 350.82235, [_stop(11, "Ratchet"), _stop(29, "Booty Bay")]),
     # Older Nauticus versions send a different route under this number.
     _route(5, 11167, 486.20714, [_stop(7, "Menethil Harbor"), _stop(20, "Southshore"), _stop(34, "Auberdine")],
@@ -39,9 +39,9 @@ ROUTES = [
     # The table says this boat waits 60 s at Zephras, but Nauticus recorded 29.6 s, and
     # only 30 s fits the measured loop.
     _route(12, 11457, 346.75970, [_stop(17, "Windshapers Dock", "Zephras Isle", wait=30), _stop(5, "Skywatch Plateau")],
-           unverified=True, nauticus=False, forevertransport=False),
+           kind="zeppelin", unverified=True, nauticus=False, forevertransport=False),
     _route(13, 11398, 358.81310, [_stop(31, "High Order Dock", "Zephras Isle"), _stop(13, "Dalaran")],
-           unverified=True, nauticus=False, forevertransport=False),
+           kind="zeppelin", unverified=True, nauticus=False, forevertransport=False),
     # Fitted to a docking at Steamwheedle Port on 2026-12-31, and since confirmed by three
     # rides within 0.4 s. That was 12,481 loops after the counter
     # started. Tripview's estimate, 271.0363, was 17 s late by then.

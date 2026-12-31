@@ -1,6 +1,6 @@
 import pytest
 
-FILES = ["Routes.lua", "Tracks.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Ride.lua", "Core.lua", "Themes.lua", "Window.lua"]
+FILES = ["Routes.lua", "Tracks.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Ride.lua", "Core.lua", "Themes.lua", "RouteLine.lua", "Window.lua"]
 
 
 @pytest.fixture
@@ -185,7 +185,10 @@ def test_right_click_menu(env):
     assert [m.a(m.data) for m in radios] == [True, False, False, False]
     radios[3].b(radios[3].data)
     assert shown_chromes(env) == ["minimal"]
-    alert = next(m for m in menu if m.kind == "checkbox")
+    line, alert = (m for m in menu if m.kind == "checkbox")
+    assert line.text == "Route line" and line.a() is True
+    line.b()
+    assert env.ns.settings.line is False
     assert alert.a() is True
     alert.b()
     assert env.ns.settings.alert is False
@@ -205,12 +208,80 @@ def test_one_boat_window_is_tall_enough_for_the_games_corners(env):
     window = env.ns.window
     go(env, -1100, -555, 0)
     assert len(visible_rows(env)) == 1
+    assert window.frame.height == 32 + 72 + 10
+    env.ns.ToggleLine()
     assert window.frame.height == 110
     assert visible_rows(env)[0].frame.point[3] == -32 - 17  # centred in the spare 34
     go(env, *MENETHIL)
     assert window.frame.height == 110
     assert [r.frame.point[3] for r in visible_rows(env)] == [-32, -66]
+    env.ns.ToggleLine()
+    assert [r.frame.point[3] for r in visible_rows(env)] == [-32, -104]
+    env.ns.ToggleLine()
     slash(env, "theme minimal")
     go(env, -1100, -555, 0)
     assert window.frame.height == 64
     assert visible_rows(env)[0].frame.point[3] == -26
+
+
+T0 = 1_000_000
+
+
+def frame_update(env, time):
+    env.wow.time = time
+    frame = env.ns.window.frame
+    frame.scripts.OnUpdate(frame, 0.01)
+
+
+def test_route_line_follows_the_boat(env):
+    """Route 6 leaves Menethil 60 s into its loop and reaches Theramore at 163.7 s."""
+    go(env, *MENETHIL)
+    env.ns.SetRide(6, T0)
+    line = visible_rows(env)[1].line
+    assert (line.from_.text, line.to.text) == ("Menethil Harbor", "Theramore")
+    assert line.boat.point[4] == 0
+    xs = []
+    for t in range(60, 164):
+        frame_update(env, T0 + t)
+        xs.append(line.boat.point[4])
+    assert xs == sorted(xs) and xs[0] < 1
+    assert line.width - 24 - 1 < xs[-1] <= line.width - 24
+    assert xs[52] == pytest.approx((line.width - 24) / 2, abs=3)
+    frame_update(env, T0 + 170)
+    assert (line.from_.text, line.to.text) == ("Theramore", "Menethil Harbor")
+    assert line.boat.point[4] == 0
+
+
+def test_wake_only_while_sailing(env):
+    go(env, *MENETHIL)
+    env.ns.SetRide(6, T0)
+    line = visible_rows(env)[1].line
+    frame_update(env, T0 + 10)
+    assert not any(f.shown for f in line.wake.values())
+    frame_update(env, T0 + 110)
+    assert all(f.shown for f in line.wake.values())
+
+
+def test_boat_or_zeppelin(env):
+    go(env, *MENETHIL)
+    assert visible_rows(env)[0].line.boat.texture.endswith("Boat")
+    go(env, 1318, -4658, 1)
+    assert all(r.line.boat.texture.endswith("Zeppelin") for r in visible_rows(env))
+
+
+def test_on_board_shows_one_line(env):
+    from test_ride import boat_at
+    for t in range(105, 160):
+        env.wow.time = T0 + t
+        go(env, *boat_at(6, t))
+    assert env.ns.window.title.text == "On board"
+    first, second = visible_rows(env)
+    assert first.line.frame.shown and not (second.line and second.line.frame.shown)
+    assert (first.line.from_.text, first.line.to.text) == ("Menethil Harbor", "Theramore")
+
+
+def test_art_files_exist():
+    from conftest import ADDON
+    for name in ("Boat", "Zeppelin"):
+        header = (ADDON / "Media" / f"{name}.tga").read_bytes()[:18]
+        assert header[2] == 2 and header[12:17] == bytes([64, 0, 64, 0, 32])

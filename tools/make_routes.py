@@ -145,7 +145,7 @@ def build_route(nodes, cfg):
     for stop in stops[cfg["adjust_leg"]:]:
         stop["arrive"] += change
         stop["depart"] += change
-    keep = ("id", "unverified", "nauticus", "forevertransport", "nauticusOffset")
+    keep = ("id", "kind", "unverified", "nauticus", "forevertransport", "nauticusOffset")
     return dict(loop=cfg["loop"], stops=stops, correction=change, clockOffset=clock_offset, **{k: cfg[k] for k in keep})
 
 
@@ -248,7 +248,7 @@ def to_lua(routes):
     for r in routes:
         flags = ", ".join(f"{k} = {str(r[k]).lower()}" for k in ("unverified", "nauticus", "forevertransport"))
         lines += [f"    [{r['id']}] = {{",
-                  f"        id = {r['id']}, loop = {_number(r['loop'], 5)}, {flags},",
+                  f"        id = {r['id']}, kind = \"{r['kind']}\", loop = {_number(r['loop'], 5)}, {flags},",
                   f"        clockOffset = {_number(r['clockOffset'])}, nauticusOffset = {_number(r['nauticusOffset'])},",
                   "        stops = {"]
         for s in r["stops"]:

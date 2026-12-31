@@ -24,6 +24,11 @@
 > **Changed in 0.5.0: themes.** `Themes.lua` holds four looks. `forever`, the default, uses the
 > game's own `DefaultPanelTemplate`, then `BasicFrameTemplateWithInset`, then a plain dialog
 > border if the client has neither. The X button hides the window until the next dock.
+>
+> **Changed in 0.6.0: route line.** `RouteLine.lua` draws the crossing each boat is on, with our
+> own boat and zeppelin art. Its place comes from the same starting point as the countdown, using
+> the boat's real speeding up and slowing down. At a dock it waits at the start of its next
+> crossing. On board, only the first row has a line.
 
 Status: approved by the author, 2026-12-31. "Dockside" is a working name.
 

@@ -3,6 +3,7 @@ local _, ns = ...
 
 local WIDTH = 290
 local ROW_HEIGHT = 34
+local LINE_HEIGHT = 38 -- added to a row that shows its route line
 local ABOVE_BORDER = 600 -- the game's window border sits 500 levels up
 local REFRESH_SECONDS = 0.5
 
@@ -26,7 +27,7 @@ local content = CreateFrame("Frame", nil, frame)
 content:SetAllPoints()
 local title = content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 
-local window = { frame = frame, title = title, rows = {}, chromes = {}, spare = 0 }
+local window = { frame = frame, title = title, rows = {}, chromes = {} }
 ns.window = window
 
 frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
@@ -66,13 +67,6 @@ local function createChrome(theme)
     return chrome
 end
 
-function window:PlaceRow(row, index)
-    row.frame:SetSize(WIDTH - 2 * self.theme.side, ROW_HEIGHT)
-    row.frame:ClearAllPoints()
-    row.frame:SetPoint("TOPLEFT", self.theme.side,
-        -self.theme.top - self.spare / 2 - (index - 1) * ROW_HEIGHT)
-end
-
 function window:ApplyTheme()
     local name = ns.settings.theme
     local theme = ns.Themes.Find(name)
@@ -93,10 +87,41 @@ end
 -- Sizes the window, centring the rows when the theme needs it taller than they do.
 function window:Layout(rowCount)
     local theme = self.theme
-    local needed = theme.top + rowCount * ROW_HEIGHT + theme.bottom
-    self.spare = math.max(0, theme.minHeight - needed)
-    frame:SetHeight(needed + self.spare)
-    for i, row in ipairs(self.rows) do self:PlaceRow(row, i) end
+    local width, needed = WIDTH - 2 * theme.side, theme.top + theme.bottom
+    for i = 1, rowCount do needed = needed + self.rows[i].height end
+    local spare = math.max(0, theme.minHeight - needed)
+    frame:SetHeight(needed + spare)
+
+    local y = -theme.top - spare / 2
+    for i = 1, rowCount do
+        local row = self.rows[i]
+        row.frame:SetSize(width, row.height)
+        row.frame:ClearAllPoints()
+        row.frame:SetPoint("TOPLEFT", theme.side, y)
+        if row.line then row.line:SetWidth(width) end
+        y = y - row.height
+    end
+end
+
+-- Runs every frame, so the boats glide.
+function window:Animate()
+    local now, clock = ns.Now(), GetTime()
+    for _, row in ipairs(self.rows) do
+        local data = row.data
+        if data then row.line:Update(ns.ROUTES[data.routeId], data.start, now, data.loop, clock) end
+    end
+end
+
+-- `row.data` is only set while the row shows its route line.
+local function setLine(row, data)
+    local shown = data ~= nil and data.line and ns.settings.line
+    if shown and not row.line then
+        row.line = ns.RouteLine.New(row.frame)
+        row.line.frame:SetPoint("TOPLEFT", 0, -28)
+    end
+    if row.line then row.line.frame:SetShown(shown) end
+    row.data = shown and data or nil
+    row.height = ROW_HEIGHT + (shown and LINE_HEIGHT or 0)
 end
 
 local function openMenu()
@@ -111,6 +136,7 @@ local function openMenu()
                 function(theme) return ns.settings.theme == theme end, ns.SetTheme, name)
         end
         root:CreateDivider()
+        root:CreateCheckbox("Route line", function() return ns.settings.line end, ns.ToggleLine)
         root:CreateCheckbox("30-second alert", function() return ns.settings.alert end, ns.ToggleAlert)
         root:CreateButton("Hide until the next dock", ns.Close)
     end)
@@ -148,10 +174,15 @@ function window:Refresh()
         row.destination:SetText(destination)
         row.time:SetText(time)
         row.source:SetText(source)
+        setLine(row, data)
         row.frame:Show()
     end
-    for i = #rows + 1, #self.rows do self.rows[i].frame:Hide() end
+    for i = #rows + 1, #self.rows do
+        self.rows[i].frame:Hide()
+        setLine(self.rows[i], nil)
+    end
     self:Layout(#rows)
+    self:Animate()
     frame:Show()
 end
 
@@ -162,5 +193,7 @@ frame:SetScript("OnUpdate", function(_, elapsed)
     if elapsedSinceRefresh >= REFRESH_SECONDS then
         elapsedSinceRefresh = 0
         window:Refresh()
+    else
+        window:Animate()
     end
 end)
