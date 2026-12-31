@@ -6,7 +6,7 @@ Route ids and stop order match Nauticus, so heard times need no translation.
 `loop` replaces the calculated loop; the difference goes on the leg that
 leaves stop number `adjust_leg`. The server clock needs loops right to about a
 millisecond, because a boat makes up to 14,000 loops before its counter wraps.
-These lengths were measured by Azeroth Tripview (see CREDITS.md).
+Except for route 14, these lengths were measured by Azeroth Tripview (see CREDITS.md).
 """
 
 
@@ -41,5 +41,7 @@ ROUTES = [
            unverified=True, nauticus=False, forevertransport=False),
     _route(13, 11398, 358.81310, [_stop(31, "High Order Dock", "Zephras Isle"), _stop(13, "Dalaran")],
            unverified=True, nauticus=False, forevertransport=False),
-    _route(14, 11391, 271.03630, [_stop(23, "Powderfuse Port"), _stop(5, "Steamwheedle Port")], unverified=True),
+    # Fitted to a docking at Steamwheedle Port on 2026-12-31, 12,481 loops after the counter
+    # started. Tripview's estimate, 271.0363, was 17 s late by then.
+    _route(14, 11391, 271.03494, [_stop(23, "Powderfuse Port"), _stop(5, "Steamwheedle Port")], unverified=True),
 ]

@@ -93,11 +93,11 @@ ns.ROUTES = {
         },
     },
     [14] = {
-        id = 14, loop = 271.0363, unverified = true, nauticus = true, forevertransport = true,
+        id = 14, loop = 271.03494, unverified = true, nauticus = true, forevertransport = true,
         clockOffset = 174.384, nauticusOffset = 0,
         stops = {
             { port = "Powderfuse Port", name = "Powderfuse Port", arrive = 0, depart = 60, map = 0, x = -8232.299, y = -5800.788 },
-            { port = "Steamwheedle Port", name = "Steamwheedle Port", arrive = 134.563, depart = 194.563, map = 1, x = -6932.601, y = -4950.778 },
+            { port = "Steamwheedle Port", name = "Steamwheedle Port", arrive = 134.561, depart = 194.561, map = 1, x = -6932.601, y = -4950.778 },
         },
     },
 }
