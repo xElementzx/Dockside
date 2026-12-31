@@ -124,26 +124,8 @@ local function setLine(row, data)
     row.height = ROW_HEIGHT + (shown and LINE_HEIGHT or 0)
 end
 
-local function openMenu()
-    if not (MenuUtil and MenuUtil.CreateContextMenu) then
-        ns.ListThemes()
-        return
-    end
-    MenuUtil.CreateContextMenu(frame, function(_, root)
-        root:CreateTitle("Dockside")
-        for _, name in ipairs(ns.Themes.order) do
-            root:CreateRadio(ns.Themes[name].name,
-                function(theme) return ns.settings.theme == theme end, ns.SetTheme, name)
-        end
-        root:CreateDivider()
-        root:CreateCheckbox("Route line", function() return ns.settings.line end, ns.ToggleLine)
-        root:CreateCheckbox("30-second alert", function() return ns.settings.alert end, ns.ToggleAlert)
-        root:CreateButton("Hide until the next dock", ns.Close)
-    end)
-end
-
 frame:SetScript("OnMouseUp", function(_, button)
-    if button == "RightButton" then openMenu() end
+    if button == "RightButton" then ns.Menu:Open(frame) end
 end)
 
 local function createRow()

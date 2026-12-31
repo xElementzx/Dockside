@@ -1,6 +1,6 @@
 import pytest
 
-FILES = ["Routes.lua", "Tracks.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Ride.lua", "Core.lua", "Themes.lua", "RouteLine.lua", "Window.lua"]
+FILES = ["Routes.lua", "Tracks.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Ride.lua", "Core.lua", "Themes.lua", "RouteLine.lua", "Menu.lua", "Window.lua"]
 
 
 @pytest.fixture
@@ -173,34 +173,59 @@ def test_no_game_templates_at_all_still_shows_a_window(env):
     assert env.ns.window.chromes.forever.frame.template == "BackdropTemplate"
 
 
+def click(env, item):
+    item.button.scripts.OnClick(item.button)
+
+
+def open_menu(env):
+    frame = env.ns.window.frame
+    frame.scripts.OnMouseUp(frame, "RightButton")
+    return {i.text.text: i for i in env.ns.Menu["items"].values()}
+
+
+def ticked(env):
+    return [i.text.text for i in env.ns.Menu["items"].values() if i.mark.shown]
+
+
 def test_right_click_menu(env):
     go(env, *MENETHIL)
     frame = env.ns.window.frame
     frame.scripts.OnMouseUp(frame, "LeftButton")
-    assert env.wow.menu is None
-    frame.scripts.OnMouseUp(frame, "RightButton")
-    menu = list(env.wow.menu.values())
-    radios = [m for m in menu if m.kind == "radio"]
-    assert [m.text for m in radios] == ["WoW: Forever", "Classic", "Tooltip", "Minimal"]
-    assert [m.a(m.data) for m in radios] == [True, False, False, False]
-    radios[3].b(radios[3].data)
+    assert env.ns.Menu.frame is None
+    items = open_menu(env)
+    assert list(items) == ["WoW: Forever", "Classic", "Tooltip", "Minimal", "Route line", "30-second alert",
+                           "Hide until the next dock"]
+    assert env.ns.Menu.frame.shown is True
+    assert list(env.ns.Menu.frame.point.values())[3:] == [150, 100]  # at the cursor
+    assert ticked(env) == ["WoW: Forever", "Route line", "30-second alert"]
+    click(env, items["Minimal"])
+    click(env, items["Route line"])
+    click(env, items["30-second alert"])
     assert shown_chromes(env) == ["minimal"]
-    line, alert = (m for m in menu if m.kind == "checkbox")
-    assert line.text == "Route line" and line.a() is True
-    line.b()
-    assert env.ns.settings.line is False
-    assert alert.a() is True
-    alert.b()
-    assert env.ns.settings.alert is False
-    next(m for m in menu if m.kind == "button").a()
-    assert frame.shown is False
+    assert (env.ns.settings.line, env.ns.settings.alert) == (False, False)
+    assert ticked(env) == ["Minimal"]
+    assert env.ns.Menu.frame.shown is True
+    click(env, items["Hide until the next dock"])
+    assert env.ns.Menu.frame.shown is False and frame.shown is False
 
 
-def test_right_click_without_the_menu_api(env):
-    env.lua.globals().MenuUtil = None
-    frame = env.ns.window.frame
-    frame.scripts.OnMouseUp(frame, "RightButton")
-    assert "themes are" in printed(env)[0]
+def test_menu_closes_when_you_click_elsewhere(env):
+    go(env, *MENETHIL)
+    open_menu(env)
+    env.wow.mouseOver = True
+    env.wow.event("GLOBAL_MOUSE_DOWN", "LeftButton")
+    assert env.ns.Menu.frame.shown is True
+    env.wow.mouseOver = False
+    env.wow.event("GLOBAL_MOUSE_DOWN", "LeftButton")
+    assert env.ns.Menu.frame.shown is False
+
+
+def test_menu_opens_with_current_ticks_every_time(env):
+    go(env, *MENETHIL)
+    open_menu(env)
+    slash(env, "theme classic")
+    open_menu(env)
+    assert ticked(env)[0] == "Classic"
 
 
 def test_one_boat_window_is_tall_enough_for_the_games_corners(env):

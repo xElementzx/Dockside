@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Dockside
 ## Notes: Boat and zeppelin countdowns when you're at a dock.
-## Version: 0.6.1
+## Version: 0.6.2
 ## SavedVariables: DocksideDB
 ## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01
 
@@ -14,4 +14,5 @@ Ride.lua
 Core.lua
 Themes.lua
 RouteLine.lua
+Menu.lua
 Window.lua

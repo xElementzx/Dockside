@@ -295,7 +295,7 @@ def test_toc_lists_every_file():
     toc = (ADDON / "Dockside.toc").read_text(encoding="utf-8")
     assert "## Interface: 16001" in toc and "## SavedVariables: DocksideDB" in toc
     listed = [l for l in toc.splitlines() if l.endswith(".lua")]
-    assert listed == FILES + ["Themes.lua", "RouteLine.lua", "Window.lua"]
+    assert listed == FILES + ["Themes.lua", "RouteLine.lua", "Menu.lua", "Window.lua"]
     assert all((ADDON / f).exists() for f in FILES)
 
 
@@ -305,3 +305,11 @@ def test_server_clock_matches_a_real_docking(game):
     status = game.rows()[1]["Powderfuse Port"].status
     late = status.seconds if not status.docked else 60 - status.seconds
     assert late < 1.5 or late > 270
+
+
+def test_leaves_the_games_shared_ui_alone():
+    """Using these from an addon can get the game's own actions blocked, such as target markers."""
+    banned = r"MenuUtil|UIDropDownMenu|StaticPopup|UISpecialFrames|UIPanelWindows|hooksecurefunc|ShowUIPanel"
+    for f in ADDON.glob("*.lua"):
+        code = re.sub(r"--.*", "", f.read_text(encoding="utf-8"))
+        assert not re.search(banned, code), f.name
