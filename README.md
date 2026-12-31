@@ -1,3 +1,5 @@
+![Dockside](media/header.png)
+
 # Dockside
 
 Boat and zeppelin countdowns for World of Warcraft: Forever. Walk up to a dock and a
