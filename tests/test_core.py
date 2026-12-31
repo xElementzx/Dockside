@@ -313,3 +313,50 @@ def test_leaves_the_games_shared_ui_alone():
     for f in ADDON.glob("*.lua"):
         code = re.sub(r"--.*", "", f.read_text(encoding="utf-8"))
         assert not re.search(banned, code), f.name
+
+
+AWAY = (-3000, -580, 0)
+
+
+def test_opened_with_slash_stays_open_past_a_dock(game):
+    game.go(AWAY)
+    game.slash()
+    game.go(MENETHIL)
+    assert game.rows()[0] == "Menethil Harbor"
+    game.go(AWAY)
+    assert game.rows()[0] == "Nearest dock: Menethil Harbor"
+
+
+def test_opened_with_slash_comes_back_after_a_map_without_docks(game):
+    game.go(AWAY)
+    game.slash()
+    game.go((0, 0, 530))
+    assert game.rows()[0] is None
+    game.go(AWAY)
+    assert game.rows()[0] == "Nearest dock: Menethil Harbor"
+
+
+@pytest.mark.parametrize("close", ["button", "slash"])
+def test_closing_lasts_until_the_next_dock(game, close):
+    game.go(AWAY)
+    game.slash()
+    game.ns.Close() if close == "button" else game.slash()
+    assert game.rows()[0] is None
+    game.go((-3010, -580, 0))
+    assert game.rows()[0] is None
+    game.go(MENETHIL)
+    assert game.rows()[0] == "Menethil Harbor"
+    game.go(AWAY)  # it opened by itself this time, so it closes by itself
+    assert game.rows()[0] is None
+
+
+def test_closing_at_a_dock_after_slash_unpins(game):
+    game.go(AWAY)
+    game.slash()
+    game.go(MENETHIL)
+    game.ns.Close()
+    assert game.rows()[0] is None
+    game.go(AWAY)
+    assert game.rows()[0] is None
+    game.go(MENETHIL)
+    assert game.rows()[0] == "Menethil Harbor"

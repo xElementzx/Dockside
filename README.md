@@ -36,7 +36,7 @@ group, Dockside may get a time from them. Your own ride always wins.
 
 | Command | What it does |
 |---|---|
-| `/dock` | show or hide the window; away from a dock it shows the nearest one |
+| `/dock` | show or hide the window; away from a dock it shows the nearest one. Opened this way, it stays open until you close it. Closed, it comes back at the next dock |
 | `/dock theme minimal` | change the look: `forever`, `classic`, `tooltip` or `minimal` |
 | `/dock alert` | turn the 30-second arrival alert on or off |
 | `/dock debug` | print sightings received from other players, and record your positions for fixing ride problems |

@@ -35,6 +35,9 @@
 >
 > **Changed in 0.7.0: circuits.** A boat with more than two stops shows its whole circuit, starting
 > and ending at the dock you're at. Stops are evenly spaced, whatever each crossing's length.
+>
+> **Changed in 0.7.2: `/dock` keeps it open.** A window opened with `/dock` stays open until it's
+> closed. A closed window comes back at the next dock.
 
 Status: approved by the author, 2026-12-31. "Dockside" is a working name.
 

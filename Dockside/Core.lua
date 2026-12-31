@@ -184,8 +184,11 @@ local function updateView()
     nearPort = port
     updateAboard()
     if moved then lastSeconds = {} end
-    -- /dock lasts until you reach a dock, or leave one or a boat other than by boat.
-    if (moved and (port or not aboard)) or (wasAboard and not aboard) then override = nil end
+    -- Opened with /dock, the window stays until it's closed. Closed, it stays hidden until
+    -- you reach a dock, or leave one or a boat other than by boat.
+    if override == "hide" and ((moved and (port or not aboard)) or (wasAboard and not aboard)) then
+        override = nil
+    end
     lastPort = port or (aboard and lastPort) or nil
 
     shownPort, shownRoute = nil, nil
