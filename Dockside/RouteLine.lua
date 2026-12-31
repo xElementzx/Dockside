@@ -1,5 +1,6 @@
 -- The line under a boat's times: where it left, where it's going, and a little
--- boat that sails between them.
+-- boat that sails between them. A boat with more than two stops gets its whole
+-- circuit, starting and ending at the same dock.
 local addonName, ns = ...
 
 local RouteLine = {}
@@ -11,10 +12,11 @@ local ART = { boat = MEDIA .. "Boat", zeppelin = MEDIA .. "Zeppelin" }
 local BOAT_SIZE = 24
 local WATER = -24        -- the line's distance from the top
 local FLYING_HEIGHT = 3  -- zeppelins float above the line
+local DOCK_WIDTH = 4
 local WAKE = { 5, 11, 18 } -- each fleck's distance behind the boat
 
 function RouteLine.New(parent)
-    local self = setmetatable({ frame = CreateFrame("Frame", nil, parent), wake = {} }, RouteLine)
+    local self = setmetatable({ frame = CreateFrame("Frame", nil, parent), wake = {}, docks = {}, names = {} }, RouteLine)
     local frame = self.frame
 
     local function strip(layer, r, g, b, a)
@@ -29,23 +31,42 @@ function RouteLine.New(parent)
     self.sailed = strip("BORDER", 1, 0.82, 0, 0.8)
     self.sailed:SetHeight(2)
     self.sailed:SetPoint("TOPLEFT", 0, WATER)
-    for _, side in ipairs({ "TOPLEFT", "TOPRIGHT" }) do
-        local dock = strip("ARTWORK", 1, 0.82, 0, 1)
-        dock:SetSize(4, 6)
-        dock:SetPoint(side, 0, WATER + 2)
-    end
     for i in ipairs(WAKE) do
         self.wake[i] = strip("ARTWORK", 0.8, 0.9, 1, 1)
         self.wake[i]:SetSize(4 - i + 1, 2)
     end
     self.boat = frame:CreateTexture(nil, "OVERLAY")
     self.boat:SetSize(BOAT_SIZE, BOAT_SIZE)
-
-    self.from_ = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    self.from_:SetPoint("TOPLEFT", 0, WATER - 5)
-    self.to = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    self.to:SetPoint("TOPRIGHT", 0, WATER - 5)
     return self
+end
+
+-- The dock mark and name at each stop.
+function RouteLine:PlaceStops(count)
+    for i = 1, math.max(count, #self.docks) do
+        if not self.docks[i] then
+            local dock = self.frame:CreateTexture(nil, "ARTWORK")
+            dock:SetColorTexture(1, 0.82, 0, 1)
+            dock:SetSize(DOCK_WIDTH, 6)
+            self.docks[i] = dock
+            self.names[i] = self.frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        end
+        local dock, name = self.docks[i], self.names[i]
+        dock:SetShown(i <= count)
+        name:SetShown(i <= count)
+        name:ClearAllPoints()
+        if i == 1 then
+            dock:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 0, WATER + 2)
+            name:SetPoint("TOPLEFT", 0, WATER - 5)
+        elseif i == count then
+            dock:SetPoint("TOPLEFT", self.frame, "TOPLEFT", self.width - DOCK_WIDTH, WATER + 2)
+            name:SetPoint("TOPRIGHT", 0, WATER - 5)
+        else
+            local middle = BOAT_SIZE / 2 + (i - 1) / (count - 1) * (self.width - BOAT_SIZE)
+            dock:SetPoint("TOPLEFT", self.frame, "TOPLEFT", middle - DOCK_WIDTH / 2, WATER + 2)
+            name:SetPoint("TOP", self.frame, "TOPLEFT", middle, WATER - 5)
+        end
+    end
+    self.placedFor, self.placedWidth = count, self.width
 end
 
 function RouteLine:SetWidth(width)
@@ -53,18 +74,42 @@ function RouteLine:SetWidth(width)
     self.frame:SetSize(width, -WATER + 16)
 end
 
--- Moves everything to where the boat is at `now`. `clock` only drives the bobbing.
-function RouteLine:Update(route, start, now, loop, clock)
+-- Sets the names, and returns how far along the line the boat is, from 0 to 1.
+function RouteLine:SetStops(route, first, progress)
+    local stops = route.stops
+    if #stops == 2 then
+        if self.placedFor ~= 2 or self.placedWidth ~= self.width then self:PlaceStops(2) end
+        for i, stopIndex in ipairs({ progress.from, progress.to }) do
+            self.names[i]:SetText(stops[stopIndex].name)
+            self.names[i]:SetFontObject("GameFontDisableSmall")
+        end
+        return progress.fraction
+    end
+
+    local count = #stops + 1
+    if self.placedFor ~= count or self.placedWidth ~= self.width then self:PlaceStops(count) end
+    local done = (progress.from - first) % #stops -- crossings finished since the first stop
+    local lit = progress.docked and done + 1 or done + 2
+    for i = 1, count do
+        -- Four names only fit without the "Harbor".
+        self.names[i]:SetText((stops[(first + i - 2) % #stops + 1].name:gsub(" Harbor$", "")))
+        self.names[i]:SetFontObject(i == lit and "GameFontHighlightSmall" or "GameFontDisableSmall")
+    end
+    return (done + progress.fraction) / #stops
+end
+
+-- Moves everything to where the boat is at `now`. `first` is the stop a circuit
+-- starts at. `clock` only drives the bobbing.
+function RouteLine:Update(route, first, start, now, loop, clock)
     local progress = ns.Schedule.Progress(route, start, now, loop)
-    local x = progress.fraction * (self.width - BOAT_SIZE)
+    local along = self:SetStops(route, first, progress)
+    local x = along * (self.width - BOAT_SIZE)
     local flying = route.kind == "zeppelin"
 
     if self.route ~= route then
         self.route = route
         self.boat:SetTexture(ART[route.kind])
     end
-    self.from_:SetText(route.stops[progress.from].name)
-    self.to:SetText(route.stops[progress.to].name)
 
     -- At the dock it only rocks a little.
     local sway = progress.docked and 0.4 or 1
@@ -73,7 +118,7 @@ function RouteLine:Update(route, start, now, loop, clock)
     self.boat:SetRotation(math.sin(clock * 1.7) * 0.07 * sway)
 
     self.sailed:SetWidth(math.max(0.01, x + BOAT_SIZE / 2))
-    self.sailed:SetShown(not progress.docked)
+    self.sailed:SetShown(along > 0)
     for i, behind in ipairs(WAKE) do
         local fleck = self.wake[i]
         fleck:SetShown(not progress.docked and not flying and x >= behind)

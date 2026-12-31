@@ -13,7 +13,8 @@ type `/reload`, or start the game if it isn't running.
 The window stays open while you're on a boat, showing when you reach each stop.
 
 Under each boat's time, a little ship sails along a line from where it left to where it's
-going, showing roughly where it is now.
+going, showing roughly where it is now. The three-stop boat (Menethil Harbor, Southshore,
+Auberdine) shows its whole circuit, with the stop it's at or heading for lit up.
 
 Drag the window to move it. Its **X** hides it until the next dock. Right-click it to pick a
 theme, or to turn the route line or the alert on or off.

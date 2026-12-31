@@ -108,7 +108,7 @@ function window:Animate()
     local now, clock = ns.Now(), GetTime()
     for _, row in ipairs(self.rows) do
         local data = row.data
-        if data then row.line:Update(ns.ROUTES[data.routeId], data.start, now, data.loop, clock) end
+        if data then row.line:Update(ns.ROUTES[data.routeId], data.lineFrom, data.start, now, data.loop, clock) end
     end
 end
 

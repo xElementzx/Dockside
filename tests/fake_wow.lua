@@ -38,6 +38,7 @@ C_ChatInfo = {
 -- Frames accept any method. Text, visibility and scripts are remembered.
 local methods = {}
 function methods:SetScript(name, fn) self.scripts[name] = fn end
+function methods:SetFontObject(font) self.font = font end
 function methods:SetTexture(path) self.texture = path end
 function methods:SetText(text) self.text = text end
 function methods:Show() self.shown = true end

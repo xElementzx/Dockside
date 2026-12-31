@@ -83,7 +83,7 @@ local function makeRow(id, stopIndex, name, now)
         routeId = id, stopIndex = stopIndex, destination = name, start = best.start, loop = best.loop,
         status = ns.Schedule.Status(route, stopIndex, best.start, now, best.loop),
         source = best.source, disputed = best.disputed, estimated = best.estimated,
-        unverified = route.unverified, line = true,
+        unverified = route.unverified, line = true, lineFrom = stopIndex,
     }
 end
 
@@ -107,6 +107,7 @@ local function rowsOnBoard(id)
         rows[stopIndex] = makeRow(id, stopIndex, stop.name, now)
     end
     table.sort(rows, function(a, b) return a.status.seconds < b.status.seconds end)
+    rows[1].lineFrom = 1 -- the same all the way round
     for i = 2, #rows do rows[i].line = false end -- it's the same boat
     return rows
 end

@@ -29,6 +29,12 @@
 > own boat and zeppelin art. Its place comes from the same starting point as the countdown, using
 > the boat's real speeding up and slowing down. At a dock it waits at the start of its next
 > crossing. On board, only the first row has a line.
+>
+> **Changed in 0.6.2: own menu.** `Menu.lua` draws the right-click menu. The game's shared menus
+> aren't used, because an addon using them can get the game's own menu actions blocked.
+>
+> **Changed in 0.7.0: circuits.** A boat with more than two stops shows its whole circuit, starting
+> and ending at the dock you're at. Stops are evenly spaced, whatever each crossing's length.
 
 Status: approved by the author, 2026-12-31. "Dockside" is a working name.
 

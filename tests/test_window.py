@@ -263,7 +263,7 @@ def test_route_line_follows_the_boat(env):
     go(env, *MENETHIL)
     env.ns.SetRide(6, T0)
     line = visible_rows(env)[1].line
-    assert (line.from_.text, line.to.text) == ("Menethil Harbor", "Theramore")
+    assert (line.names[1].text, line.names[2].text) == ("Menethil Harbor", "Theramore")
     assert line.boat.point[4] == 0
     xs = []
     for t in range(60, 164):
@@ -273,7 +273,7 @@ def test_route_line_follows_the_boat(env):
     assert line.width - 24 - 1 < xs[-1] <= line.width - 24
     assert xs[52] == pytest.approx((line.width - 24) / 2, abs=3)
     frame_update(env, T0 + 170)
-    assert (line.from_.text, line.to.text) == ("Theramore", "Menethil Harbor")
+    assert (line.names[1].text, line.names[2].text) == ("Theramore", "Menethil Harbor")
     assert line.boat.point[4] == 0
 
 
@@ -302,7 +302,7 @@ def test_on_board_shows_one_line(env):
     assert env.ns.window.title.text == "On board"
     first, second = visible_rows(env)
     assert first.line.frame.shown and not (second.line and second.line.frame.shown)
-    assert (first.line.from_.text, first.line.to.text) == ("Menethil Harbor", "Theramore")
+    assert (first.line.names[1].text, first.line.names[2].text) == ("Menethil Harbor", "Theramore")
 
 
 def test_art_files_exist():
@@ -310,3 +310,62 @@ def test_art_files_exist():
     for name in ("Boat", "Zeppelin"):
         header = (ADDON / "Media" / f"{name}.tga").read_bytes()[:18]
         assert header[2] == 2 and header[12:17] == bytes([64, 0, 64, 0, 32])
+
+
+def names(line):
+    return [n.text for n in line.names.values() if n.shown]
+
+
+def test_three_stop_boat_shows_its_whole_circuit(env):
+    """Route 5: Menethil 0-60, Southshore 202-262, Auberdine 347-407, back at 486."""
+    go(env, *MENETHIL)
+    env.ns.SetRide(5, T0)
+    line = visible_rows(env)[0].line
+    assert names(line) == ["Menethil", "Southshore", "Auberdine", "Menethil"]
+    span, xs = line.width - 24, {}
+    for t in range(0, 486):
+        frame_update(env, T0 + t)
+        xs[t] = line.boat.point[4]
+    assert list(xs.values()) == sorted(xs.values())
+    assert xs[30] == 0
+    assert xs[230] == pytest.approx(span / 3)
+    assert xs[380] == pytest.approx(span * 2 / 3)
+    assert xs[485] == pytest.approx(span, abs=1)
+    assert [d.point[4] for d in line.docks.values() if d.shown] == pytest.approx(
+        [0, 12 + span / 3 - 2, 12 + span * 2 / 3 - 2, line.width - 4])
+
+
+def test_circuit_starts_at_the_dock_you_are_at(env):
+    go(env, 6406, 823, 1)
+    env.ns.SetRide(5, T0)
+    line = next(r.line for r in visible_rows(env) if r.destination.text == "Menethil Harbor, Southshore")
+    assert names(line) == ["Auberdine", "Menethil", "Southshore", "Auberdine"]
+    frame_update(env, T0 + 30)
+    assert line.boat.point[4] == pytest.approx((line.width - 24) / 3)
+
+
+def test_circuit_lights_the_stop_it_is_at_or_heading_for(env):
+    go(env, *MENETHIL)
+    env.ns.SetRide(5, T0)
+    line = visible_rows(env)[0].line
+    for t, expected in ((30, [1]), (130, [2]), (230, [2]), (300, [3]), (380, [3]), (450, [4])):
+        frame_update(env, T0 + t)
+        assert [i for i, n in line.names.items() if n.shown and n.font == "GameFontHighlightSmall"] == expected, t
+
+
+def test_two_stop_line_is_unchanged(env):
+    go(env, *MENETHIL)
+    env.ns.SetRide(6, T0)
+    line = visible_rows(env)[1].line
+    assert names(line) == ["Menethil Harbor", "Theramore"]
+    assert len([d for d in line.docks.values() if d.shown]) == 2
+
+
+def test_circuit_on_board_starts_at_menethil(env):
+    from test_ride import boat_at
+    for t in range(95, 150):
+        env.wow.time = T0 + t
+        go(env, *boat_at(5, t))
+    assert env.ns.window.title.text == "On board"
+    assert names(visible_rows(env)[0].line) == ["Menethil", "Southshore", "Auberdine", "Menethil"]
+    assert len(visible_rows(env)) == 3
