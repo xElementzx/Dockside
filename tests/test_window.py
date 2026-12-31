@@ -302,8 +302,9 @@ def test_on_board_shows_one_line(env):
         env.wow.time = T0 + t
         go(env, *boat_at(6, t))
     assert env.ns.window.title.text == "On board"
-    first, second = visible_rows(env)
-    assert first.line.frame.shown and not (second.line and second.line.frame.shown)
+    [first] = visible_rows(env)
+    assert first.line.frame.shown
+    assert yours(first.line) == [2]  # the next stop
     assert (first.line.names[1].text, first.line.names[2].text) == ("Menethil Harbor", "Theramore")
 
 
@@ -370,6 +371,8 @@ def test_circuit_on_board_starts_at_menethil(env):
         go(env, *boat_at(5, t))
     assert env.ns.window.title.text == "On board"
     assert names(visible_rows(env)[0].line) == ["Menethil", "Southshore", "Auberdine", "Menethil"]
+    assert len(visible_rows(env)) == 1
+    env.ns.ToggleLine()
     assert len(visible_rows(env)) == 3
 
 
@@ -384,7 +387,8 @@ def test_circuit_names_have_room(env, theme, first):
     slash(env, "theme " + theme)
     line = visible_rows(env)[0].line
     route = env.ns.ROUTES[5]
-    line.Update(line, route, first, T0, T0 + 10, None, 0)
+    data = {"lineFrom": first, "stopIndex": first, "start": T0, "loop": route.loop, "estimated": True}
+    line.Update(line, route, env.table(data), T0 + 10, 0)
     shown = [n.text for n in line.names.values()]
     edges = []
     for i, name in enumerate(shown):
@@ -404,3 +408,64 @@ def test_only_a_circuit_widens_the_window(env):
     env.ns.ToggleLine()
     go(env, 1318, -4658, 1)
     assert frame.width == 290
+
+
+def times(line):
+    return [t.text for t in line.times.values() if t.shown]
+
+
+def yours(line):
+    return [i for i, t in line.times.items() if t.shown and t.font == "GameFontNormalSmall"]
+
+
+def test_times_sit_above_the_ports(env):
+    """Route 6: Menethil 0-60, Theramore 163.7-223.7, back at 329.3."""
+    go(env, *MENETHIL)
+    env.ns.SetRide(6, T0)
+    row = visible_rows(env)[1]
+    line = row.line
+    assert row.time.shown is False
+    frame_update(env, T0 + 20)     # docked here
+    assert (names(line), times(line)) == (["Menethil Harbor", "Theramore"], ["leaves 0:40", "2:23"])
+    frame_update(env, T0 + 100)    # on the way there
+    assert (names(line), times(line)) == (["Menethil Harbor", "Theramore"], ["3:49", "1:03"])
+    assert yours(line) == [1]
+    frame_update(env, T0 + 200)    # docked over there
+    assert (names(line), times(line)) == (["Theramore", "Menethil Harbor"], ["leaves 0:23", "2:09"])
+    assert yours(line) == [2]
+    frame_update(env, T0 + 300)    # coming back
+    assert (names(line), times(line)) == (["Theramore", "Menethil Harbor"], ["3:12", "0:29"])
+
+
+def test_times_above_a_circuit(env):
+    """Route 5: Menethil 0-60, Southshore 202-262, Auberdine 347-407, back at 486."""
+    go(env, *MENETHIL)
+    env.ns.SetRide(5, T0)
+    line = visible_rows(env)[0].line
+    frame_update(env, T0 + 20)
+    assert times(line) == ["leaves 0:40", "3:02", "5:26", "7:46"]
+    assert yours(line) == [1, 4]
+    frame_update(env, T0 + 100)
+    assert times(line) == ["", "1:42", "4:06", "6:26"]     # the first is the same dock as the last
+    frame_update(env, T0 + 230)
+    assert times(line) == ["", "leaves 0:32", "1:56", "4:16"]
+    frame_update(env, T0 + 300)
+    assert times(line) == ["", "6:28", "0:46", "3:06"]
+
+
+def test_predicted_times_are_marked(env):
+    go(env, *MENETHIL)
+    line = visible_rows(env)[1].line
+    assert all("~" in t for t in times(line))
+
+
+def test_words_come_back_without_the_line(env):
+    go(env, *MENETHIL)
+    env.ns.SetRide(6, T0)
+    env.ns.ToggleLine()
+    frame_update(env, T0 + 100)
+    env.ns.window.Refresh(env.ns.window)
+    row = visible_rows(env)[1]
+    assert row.time.shown is True and row.time.text == "back in 3:49"
+    env.ns.ToggleLine()
+    assert row.time.shown is False

@@ -169,8 +169,8 @@ def test_window_stays_open_for_the_whole_crossing(game):
         if title not in titles[-1:]:
             titles.append(title)
         if title == "On board":
-            first, second = rows.values()
-            assert (first.destination, second.destination) == ("Theramore", "Menethil Harbor")
+            [first] = rows.values()
+            assert first.destination == "Theramore"
             assert first.status.seconds == pytest.approx(217.99 - t, abs=2)
             assert first.source == "your ride"
     assert titles == ["Menethil Harbor", "On board", "Theramore"]

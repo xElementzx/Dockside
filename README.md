@@ -16,8 +16,8 @@ type `/reload`, or start the game if it isn't running.
 The window stays open while you're on a boat, showing when you reach each stop.
 
 Under each boat's time, a little ship sails along a line from where it left to where it's
-going, showing roughly where it is now. Once a boat has left your dock, its time reads "back in"
-until it reaches the other side. The three-stop boat (Menethil Harbor, Southshore,
+going, showing roughly where it is now. Above each port is
+when the boat next gets there, with your own dock's time in gold. The three-stop boat (Menethil Harbor, Southshore,
 Auberdine) shows its whole circuit, with the stop it's at or heading for lit up.
 
 Drag the window to move it. Its **X** hides it until the next dock. Right-click it to pick a

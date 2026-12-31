@@ -42,6 +42,10 @@
 > **Changed in 0.8.0: "back in".** After a boat leaves your dock, its time reads "back in" until it
 > teleports to the other side or reaches its next stop. If you're moving with it, faster than
 > anyone can run, the window switches to "On board" without waiting for the ride to be timed.
+>
+> **Changed in 0.9.0: a time above each port.** The route line shows when the boat next reaches
+> each port, or leaves the one it's at, so the "arrives in" wording and the list of stops on board
+> only appear when the route line is off.
 
 Status: approved by the author, 2026-12-31. "Dockside" is a working name.
 
