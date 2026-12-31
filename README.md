@@ -17,7 +17,7 @@ theme or turn the alert on or off.
 
 It works as soon as you log in. Every boat follows the server's clock, so Dockside can
 predict them all. Predictions start with `~` and are usually within a few seconds, or
-within about 25 on the Zephras Isle and Powderfuse Port routes.
+within about 25 on the Zephras Isle routes.
 
 An actual sighting replaces the prediction. Ride a boat and Dockside times it from your
 position, to within about 2 seconds. It says so in chat, and the time is remembered for that

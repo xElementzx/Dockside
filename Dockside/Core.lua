@@ -13,6 +13,7 @@ local TRACE_LENGTH = 1200
 local store
 local ride            -- your last few positions
 local ridingRoute     -- the boat this ride has already timed
+local ridingSpeed     -- how fast it was going then
 local aboard = false  -- being carried at boat speed, away from any dock
 local lastFast        -- when you were last carried that fast
 local slowTicks = 0
@@ -148,8 +149,11 @@ local function checkRide()
         trace[#trace + 1] = { time = ns.Now(), x = x, y = y, map = map }
         if #trace > TRACE_LENGTH then table.remove(trace, 1) end
     end
-    local routeId, pathStart = ride:Match()
+    local routeId, pathStart, speed = ride:Match()
     if not routeId then return end
+    -- Where you stand on deck shifts the time less the faster the boat goes.
+    if ridingRoute == routeId and speed < ridingSpeed then return end
+    ridingSpeed = speed
     local route = ns.ROUTES[routeId]
     ns.SetRide(routeId, pathStart + route.clockOffset)
     if ridingRoute ~= routeId then

@@ -8,7 +8,7 @@ ns.Ride = Ride
 
 local SAMPLES = 6
 local MAX_GAP = 2.5      -- seconds between samples
-local MIN_SPEED = 20     -- yards a second; the fastest mounts do about 14
+local MIN_SPEED = 15     -- yards a second; the fastest mounts do about 14
 local MAX_SPEED = 40     -- faster is a teleport
 local ON_DECK = 40       -- yards from the boat's centre
 local SAME_PLACE = 5     -- seconds between fits that are really the same one
@@ -62,7 +62,7 @@ local function misfit(piece, samples, time)
     return total / #samples
 end
 
--- The route and the server time its path started, or nil if you aren't being
+-- The route, the server time its path started and your average speed, or nil if you aren't being
 -- carried or more than one place fits.
 function Ride:Match()
     local samples = self.samples
@@ -88,5 +88,10 @@ function Ride:Match()
     for _, fit in ipairs(fits) do
         if fit.routeId ~= bestRoute or math.abs(fit.time - bestTime) > SAME_PLACE then return end
     end
-    if bestRoute then return bestRoute, last.time - bestTime end
+    if not bestRoute then return end
+    local yards = 0
+    for i = 2, #samples do
+        yards = yards + math.sqrt((samples[i].x - samples[i - 1].x) ^ 2 + (samples[i].y - samples[i - 1].y) ^ 2)
+    end
+    return bestRoute, last.time - bestTime, yards / (last.time - samples[1].time)
 end

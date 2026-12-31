@@ -1,4 +1,6 @@
+import csv
 import math
+from pathlib import Path
 
 import pytest
 
@@ -250,3 +252,36 @@ def test_debug_records_positions(game):
     for i in range(1300):
         game.go(FAR_AWAY, T0 + 3 + i)
     assert len(game.a.lua.globals().DocksideDB.trace) == 1200
+
+
+def recorded(rid):
+    """Positions from real crossings on 2026-12-31, saved by /dock debug."""
+    with open(Path(__file__).parent / "data" / f"ride_{rid}.csv", newline="") as f:
+        return [(float(r["time"]), (float(r["x"]), float(r["y"]), int(r["map"])) if r["x"] else None)
+                for r in csv.DictReader(f)]
+
+
+@pytest.mark.parametrize("rid", [11, 14])
+def test_recorded_crossings(game, rid):
+    titles = []
+    for time, place in recorded(rid):
+        game.go(place, time)
+        title = game.ns.GetRows()[0]
+        if title not in titles[-1:]:
+            titles.append(title)
+    assert saved(game, rid), "the ride was not recognised"
+    assert [r for r in ROUTES if saved(game, r)] == [rid]
+    counter_start = time // (2**32 / 1000) * (2**32 / 1000)
+    assert error(game, rid, counter_start) < 1.5
+    assert "On board" in titles and None not in titles
+
+
+def test_slow_part_of_a_ride_does_not_replace_the_fast_part(game):
+    end = cruising(6)[30]
+    ride(game, 6, end, seconds=20, deck=(25, 0))
+    fast = saved(game, 6).start
+    for i in range(1, 100):
+        place = boat_at(6, end + i)
+        if place:
+            game.go((place[0] + 25, place[1], place[2]), T0 + 20 + i)
+    assert abs(saved(game, 6).start - fast) < 1.5

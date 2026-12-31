@@ -121,9 +121,9 @@ def test_estimated_alert_says_about(game):
 
 
 def test_no_alert_from_a_rough_estimate(game):
-    for t in range(0, 280):
-        game.go((-8232, -5800, 0), T0 + t)
-    assert game.rows()[1]["Steamwheedle Port"].status
+    for t in range(0, 360):
+        game.go((1952, 1017, 2991), T0 + t)
+    assert game.rows()[1]["Skywatch Plateau"].status
     assert game.printed() == []
 
 

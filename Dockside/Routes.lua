@@ -69,7 +69,7 @@ ns.ROUTES = {
         },
     },
     [11] = {
-        id = 11, loop = 246.63489, unverified = true, nauticus = true, forevertransport = true,
+        id = 11, loop = 246.63489, unverified = false, nauticus = true, forevertransport = true,
         clockOffset = 161.679, nauticusOffset = 17.47,
         stops = {
             { port = "Stormwind Harbor", name = "Stormwind Harbor", arrive = 0, depart = 60, map = 0, x = -8654.459, y = 1344.437 },
@@ -93,7 +93,7 @@ ns.ROUTES = {
         },
     },
     [14] = {
-        id = 14, loop = 271.03494, unverified = true, nauticus = true, forevertransport = true,
+        id = 14, loop = 271.03494, unverified = false, nauticus = true, forevertransport = true,
         clockOffset = 174.384, nauticusOffset = 0,
         stops = {
             { port = "Powderfuse Port", name = "Powderfuse Port", arrive = 0, depart = 60, map = 0, x = -8232.299, y = -5800.788 },

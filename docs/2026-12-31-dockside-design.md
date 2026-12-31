@@ -11,7 +11,7 @@
 > routes 11-13.
 >
 > **Changed in 0.3.0: ride sync, no button.** The "Docked now" button is gone. When you're
-> carried at 20-40 yd/s and not on a flight path, your last six positions are matched against
+> carried at 15-40 yd/s and not on a flight path, your last six positions are matched against
 > every boat's path (`Tracks.lua`). If exactly one place fits, that times the boat, and it
 > replaces the prediction and anything heard from others. Where you stand on deck can shift
 > it by up to about 1.6 s. Clicks saved by older versions are ignored.

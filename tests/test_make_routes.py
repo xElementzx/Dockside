@@ -76,7 +76,7 @@ def test_stops_are_ordered_inside_loop():
 
 
 def test_flags():
-    assert [i for i, r in BUILT.items() if r["unverified"]] == [11, 12, 13, 14]
+    assert [i for i, r in BUILT.items() if r["unverified"]] == [12, 13]
     assert [i for i, r in BUILT.items() if not r["nauticus"]] == [5, 12, 13]
     assert [i for i, r in BUILT.items() if not r["forevertransport"]] == [12, 13]
     assert route(11)["nauticusOffset"] == 17.47
