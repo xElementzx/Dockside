@@ -45,7 +45,8 @@
 >
 > **Changed in 0.9.0: a time above each port.** The route line shows when the boat next reaches
 > each port, or leaves the one it's at, so the "arrives in" wording and the list of stops on board
-> only appear when the route line is off.
+> only appear when the route line is off. Where a time came from is a short tag on the right, and
+> times from other players show the channel they came over.
 
 Status: approved by the author, 2026-12-31. "Dockside" is a working name.
 

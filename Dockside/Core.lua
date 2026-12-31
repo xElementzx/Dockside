@@ -88,7 +88,7 @@ local function makeRow(id, stopIndex, name, now)
     return {
         routeId = id, stopIndex = stopIndex, destination = name, start = best.start, loop = best.loop,
         status = ns.Schedule.Status(route, stopIndex, best.start, now, best.loop),
-        source = best.source, disputed = best.disputed, estimated = best.estimated,
+        source = best.source, channel = best.channel, disputed = best.disputed, estimated = best.estimated,
         unverified = route.unverified, lineFrom = stopIndex,
     }
 end
@@ -309,7 +309,7 @@ local function onAddonMessage(prefix, text, channel, sender)
     local now = ns.Now()
     local sightings, used = ns.Messages.Decode(prefix, text, now), 0
     for _, s in ipairs(sightings) do
-        if store:SetHeard(s.routeId, s.start, s.observed, s.source, now) then used = used + 1 end
+        if store:SetHeard(s.routeId, s.start, s.observed, s.source, now, channel) then used = used + 1 end
     end
     if debugging then
         say(("%s from %s over %s: %d sightings, %d used"):format(prefix, sender, channel, #sightings, used))

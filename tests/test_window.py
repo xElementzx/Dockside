@@ -23,16 +23,16 @@ def row_text(env, docked=None, seconds=None, source=None, disputed=False, unveri
 
 
 @pytest.mark.parametrize("args,expected", [
-    (dict(docked=False, seconds=134.2, source="your ride"), ("Theramore", "arrives in 2:14", "your ride")),
-    (dict(docked=True, seconds=38, source="Nauticus"), ("Theramore", "docked, leaves in 0:38", "Nauticus")),
+    (dict(docked=False, seconds=134.2, source="your ride"), ("Theramore", "arrives in 2:14", "[You]")),
+    (dict(docked=True, seconds=38, source="Nauticus"), ("Theramore", "docked, leaves in 0:38", "[Player]")),
     (dict(docked=False, seconds=134, source="server clock", estimated=True),
-     ("Theramore", "arrives in ~2:14", "server clock")),
-    (dict(docked=False, seconds=134, source="your ride", unverified=True), ("Theramore", "arrives in ~2:14", "your ride")),
+     ("Theramore", "arrives in ~2:14", "[Server]")),
+    (dict(docked=False, seconds=134, source="your ride", unverified=True), ("Theramore", "arrives in ~2:14", "[You]")),
     (dict(docked=True, seconds=38, source="ForeverTransport", unverified=True),
-     ("Theramore", "docked, leaves in ~0:38", "ForeverTransport")),
+     ("Theramore", "docked, leaves in ~0:38", "[Player]")),
     (dict(docked=False, seconds=412, source="server clock", estimated=True, left=True),
-     ("Theramore", "back in ~6:52", "server clock")),
-    (dict(docked=False, seconds=5, source="your ride", disputed=True), ("Theramore", "arrives in 0:05", "your ride ?")),
+     ("Theramore", "back in ~6:52", "[Server]")),
+    (dict(docked=False, seconds=5, source="your ride", disputed=True), ("Theramore", "arrives in 0:05", "[You] ?")),
 ])
 def test_row_text(env, args, expected):
     assert tuple(env.ns.RowText and row_text(env, **args)) == expected
@@ -60,11 +60,11 @@ def test_window_follows_docks(env):
 def test_ride_updates_only_that_boat(env):
     go(env, -3800, -580, 0)
     theramore = visible_rows(env)[1]
-    assert theramore.source.text == "server clock"
+    assert theramore.source.text == "[Server]"
     env.ns.SetRide(6, env.wow.time)
     assert theramore.time.text == "docked, leaves in 1:00"
-    assert theramore.source.text == "your ride"
-    assert visible_rows(env)[0].source.text == "server clock"
+    assert theramore.source.text == "[You]"
+    assert visible_rows(env)[0].source.text == "[Server]"
 
 
 def test_rows_have_no_button(env):
@@ -469,3 +469,24 @@ def test_words_come_back_without_the_line(env):
     assert row.time.shown is True and row.time.text == "back in 3:49"
     env.ns.ToggleLine()
     assert row.time.shown is False
+
+
+@pytest.mark.parametrize("channel,tag", [
+    ("GUILD", "[Guild]"), ("PARTY", "[Party]"), ("RAID", "[Raid]"), ("INSTANCE_CHAT", "[Party]"),
+    ("YELL", "[Local]"), ("SAY", "[Local]"), ("WHISPER", "[Player]")])
+def test_heard_times_show_who_told_you(env, channel, tag):
+    go(env, *MENETHIL)
+    env.wow.event("CHAT_MSG_ADDON", "FTrans2", f"A|6|1|{T0}.000|{T0}.000|3", channel, "Someone-Realm")
+    source = visible_rows(env)[1].source
+    assert source.text == tag
+    assert list(source.point.values())[0] == "TOPRIGHT"
+
+
+def test_times_heard_before_channels_were_saved(addon):
+    a = addon(FILES, fake_wow=True)
+    a.lua.globals().DocksideDB = a.table({"realms": {"Realm": {
+        6: {"heard": {"start": T0, "observed": T0, "source": "Nauticus"}}}}})
+    a.wow = a.lua.globals().wow
+    a.wow.event("PLAYER_LOGIN")
+    go(a, *MENETHIL)
+    assert visible_rows(a)[1].source.text == "[Player]"

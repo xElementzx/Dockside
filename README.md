@@ -33,7 +33,10 @@ group, Dockside may get a time from them. Your own ride always wins.
 
 | You see | It means |
 |---|---|
-| `server clock`, `your ride`, `Nauticus`, `ForeverTransport` | where the time came from |
+| `[Server]` | predicted from the server's clock |
+| `[You]` | timed from your own ride |
+| `[Guild]`, `[Party]`, `[Raid]`, `[Local]` | sent by a guild member, your group or someone nearby |
+| `[Player]` | whispered by another player's addon |
 | `~2:14` | a prediction, or a route whose loop time isn't confirmed yet |
 | `?` | another player's time differs from yours by more than 10 seconds |
 
