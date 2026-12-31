@@ -52,16 +52,17 @@ local function plainCloseButton(parent)
 end
 
 -- top: where the rows start. side, bottom: space around them. titleY: the title's
--- distance from the top. close: the close button's size and offset from the top right.
+-- distance from the top, and titleX shifts it sideways. close: the close button's size and offset from the top right.
 Themes.forever = {
     name = "WoW: Forever", background = gameWindow, button = gameCloseButton,
-    top = 32, side = 16, bottom = 10, minHeight = 90, titleY = 6, centered = true,
-    close = { size = 24, x = 1, y = 0 },
+    -- This frame's art starts about 6 in from its left edge, hence titleX.
+    top = 32, side = 18, bottom = 10, minHeight = 78, titleX = 3, titleY = 6, centered = true,
+    close = { size = 18, x = -8, y = -4 },
 }
 Themes.classic = {
     name = "Classic", background = dialog, button = gameCloseButton,
     top = 40, side = 20, bottom = 14, minHeight = 80, titleY = 18, centered = true,
-    close = { size = 28, x = -6, y = -6 },
+    close = { size = 20, x = -13, y = -13 },
 }
 Themes.tooltip = {
     name = "Tooltip", button = gameCloseButton,
@@ -74,7 +75,7 @@ Themes.tooltip = {
         }, { 0.05, 0.05, 0.1, 0.9 }, { 0.6, 0.6, 0.6, 1 })
     end,
     top = 30, side = 12, bottom = 8, minHeight = 0, titleY = 10,
-    close = { size = 22, x = -3, y = -3 },
+    close = { size = 18, x = -6, y = -6 },
 }
 Themes.minimal = {
     name = "Minimal", button = plainCloseButton,

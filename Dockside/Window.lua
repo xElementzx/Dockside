@@ -83,7 +83,7 @@ function window:ApplyTheme()
     content:SetFrameLevel(frame:GetFrameLevel() + ABOVE_BORDER)
     title:ClearAllPoints()
     if theme.centered then
-        title:SetPoint("TOP", 0, -theme.titleY)
+        title:SetPoint("TOP", theme.titleX or 0, -theme.titleY)
     else
         title:SetPoint("TOPLEFT", theme.side, -theme.titleY)
     end
