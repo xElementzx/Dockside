@@ -1,0 +1,88 @@
+-- Works out which boat is carrying you, and where it is on its path, from your
+-- last few positions. No game calls.
+local _, ns = ...
+
+local Ride = {}
+Ride.__index = Ride
+ns.Ride = Ride
+
+local SAMPLES = 6
+local MAX_GAP = 2.5      -- seconds between samples
+local MIN_SPEED = 20     -- yards a second; the fastest mounts do about 14
+local MAX_SPEED = 40     -- faster is a teleport
+local ON_DECK = 40       -- yards from the boat's centre
+local SAME_PLACE = 5     -- seconds between fits that are really the same one
+local STEP = 0.25
+
+function Ride.New()
+    return setmetatable({ samples = {} }, Ride)
+end
+
+function Ride:Reset()
+    self.samples = {}
+end
+
+-- Adds a position. Anything but being carried at boat speed starts again.
+function Ride:Add(time, x, y, map)
+    local samples = self.samples
+    local last = samples[#samples]
+    if last then
+        local gap = time - last.time
+        local speed = gap > 0 and math.sqrt((x - last.x) ^ 2 + (y - last.y) ^ 2) / gap or 0
+        if map ~= last.map or gap > MAX_GAP or speed < MIN_SPEED or speed > MAX_SPEED then
+            samples = {}
+            self.samples = samples
+        end
+    end
+    samples[#samples + 1] = { time = time, x = x, y = y, map = map }
+    if #samples > SAMPLES then table.remove(samples, 1) end
+end
+
+local function positionAt(piece, time)
+    local at = time - piece.from + 1
+    local i = math.floor(at)
+    if i < 1 or i >= #piece.x then return end
+    local f = at - i
+    return piece.x[i] + (piece.x[i + 1] - piece.x[i]) * f, piece.y[i] + (piece.y[i + 1] - piece.y[i]) * f
+end
+
+-- Mean distance from the boat if it was at `time` on its path at the last sample.
+local function misfit(piece, samples, time)
+    local last, total = samples[#samples], 0
+    for i = #samples, 1, -1 do
+        local x, y = positionAt(piece, time - (last.time - samples[i].time))
+        if not x then return end
+        total = total + math.sqrt((x - samples[i].x) ^ 2 + (y - samples[i].y) ^ 2)
+        if total > ON_DECK * #samples then return end
+    end
+    return total / #samples
+end
+
+-- The route and the server time its path started, or nil if you aren't being
+-- carried or more than one place fits.
+function Ride:Match()
+    local samples = self.samples
+    if #samples < SAMPLES then return end
+    local last = samples[#samples]
+    local bestRoute, bestTime, bestMisfit
+    local fits = {}
+    for routeId, track in pairs(ns.TRACKS) do
+        for _, piece in ipairs(track) do
+            if piece.map == last.map then
+                for time = piece.from, piece.from + #piece.x, STEP do
+                    local off = misfit(piece, samples, time)
+                    if off then
+                        fits[#fits + 1] = { routeId = routeId, time = time }
+                        if not bestMisfit or off < bestMisfit then
+                            bestRoute, bestTime, bestMisfit = routeId, time, off
+                        end
+                    end
+                end
+            end
+        end
+    end
+    for _, fit in ipairs(fits) do
+        if fit.routeId ~= bestRoute or math.abs(fit.time - bestTime) > SAME_PLACE then return end
+    end
+    if bestRoute then return bestRoute, last.time - bestTime end
+end

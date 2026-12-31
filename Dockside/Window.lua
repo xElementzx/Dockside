@@ -65,18 +65,6 @@ local function createRow(index)
     row.time:SetPoint("TOPLEFT", 0, -16)
     row.source = row.frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     row.source:SetPoint("LEFT", row.time, "RIGHT", 8, 0)
-
-    row.button = CreateFrame("Button", nil, row.frame, "UIPanelButtonTemplate")
-    row.button:SetSize(86, 20)
-    row.button:SetPoint("TOPRIGHT", 0, -4)
-    row.button:SetText("Docked now")
-    row.button:SetScript("OnClick", function() ns.MarkDocked(row.routeId, row.stopIndex) end)
-    row.button:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText("Click as the boat docks to make this time exact")
-        GameTooltip:Show()
-    end)
-    row.button:SetScript("OnLeave", function() GameTooltip:Hide() end)
     return row
 end
 
@@ -91,12 +79,10 @@ function window:Refresh()
     for i, data in ipairs(rows) do
         local row = self.rows[i] or createRow(i)
         self.rows[i] = row
-        row.routeId, row.stopIndex = data.routeId, data.stopIndex
         local destination, time, source = ns.RowText(data)
         row.destination:SetText(destination)
         row.time:SetText(time)
         row.source:SetText(source)
-        row.button:SetShown(data.canMark)
         row.frame:Show()
     end
     for i = #rows + 1, #self.rows do self.rows[i].frame:Hide() end

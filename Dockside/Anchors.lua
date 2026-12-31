@@ -1,4 +1,4 @@
--- Where each boat's loop starts: from your click, else another addon, else the server clock.
+-- Where each boat's loop starts: from your ride, else another addon, else the server clock.
 -- `saved` is one realm's part of the saved variables. No game calls.
 local _, ns = ...
 
@@ -34,10 +34,10 @@ function Anchors.New(saved)
     return setmetatable({ saved = saved }, Anchors)
 end
 
-function Anchors:Own(routeId, now)
+function Anchors:Ride(routeId, now)
     local entry = self.saved[routeId]
-    local own = type(entry) == "table" and entry.own
-    return isValid(own) and sameCounter(own.observed, now) and own or nil
+    local ride = type(entry) == "table" and entry.ride
+    return isValid(ride) and sameCounter(ride.observed, now) and ride or nil
 end
 
 function Anchors:Heard(routeId, now)
@@ -54,11 +54,11 @@ function Anchors:Entry(routeId)
     return self.saved[routeId]
 end
 
-function Anchors:SetOwn(routeId, stopIndex, now)
-    local route = ns.ROUTES[routeId]
-    if not route then return end
-    local start = ns.Schedule.StartFrom(route, stopIndex, now)
-    self:Entry(routeId).own = { start = start, observed = now }
+function Anchors:SetRide(routeId, start, now)
+    if not ns.ROUTES[routeId] then return end
+    local entry = self:Entry(routeId)
+    entry.ride = { start = start, observed = now }
+    entry.own = nil -- a "Docked now" click from before 0.3.0
 end
 
 function Anchors:SetHeard(routeId, start, observed, source, now)
@@ -81,10 +81,10 @@ end
 function Anchors:Best(routeId, now)
     local route = ns.ROUTES[routeId]
     if not route then return nil end
-    local own, heard = self:Own(routeId, now), self:Heard(routeId, now)
-    if own then
-        local disputed = heard ~= nil and gap(own.start, heard.start, route.loop) > DISPUTE_SECONDS
-        return { start = own.start, loop = route.loop, source = "yours", disputed = disputed }
+    local ride, heard = self:Ride(routeId, now), self:Heard(routeId, now)
+    if ride then
+        local disputed = heard ~= nil and gap(ride.start, heard.start, route.loop) > DISPUTE_SECONDS
+        return { start = ride.start, loop = route.loop, source = "your ride", disputed = disputed }
     elseif heard then
         return { start = heard.start, loop = route.loop, source = heard.source, disputed = false }
     end

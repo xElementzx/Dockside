@@ -6,7 +6,7 @@ import pytest
 import nauticus
 
 ADDON = Path(__file__).resolve().parent.parent / "Dockside"
-FILES = ["Routes.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Core.lua"]
+FILES = ["Routes.lua", "Tracks.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Ride.lua", "Core.lua"]
 MENETHIL = (-3800, -580, 0)
 THERAMORE = (-4016, -4740, 1)
 FAR_AWAY = (0, 0, 0)
@@ -53,7 +53,7 @@ def test_menethil_lists_both_boats(game):
     port, rows = game.rows()
     assert port == "Menethil Harbor"
     assert list(rows) == ["Southshore, Auberdine", "Theramore"]
-    assert all(r.status and r.estimated and r.source == "server clock" and r.canMark for r in rows.values())
+    assert all(r.status and r.estimated and r.source == "server clock" for r in rows.values())
 
 
 def test_server_clock_matches_a_real_ride(game):
@@ -86,26 +86,26 @@ def test_secret_position_gives_no_port(game):
     assert game.rows()[0] is None
 
 
-def test_mark_docked_sets_countdown(game):
+def test_ride_sets_countdown(game):
     game.go(MENETHIL)
-    game.ns.MarkDocked(6, 1)
+    game.ns.SetRide(6, game.wow.time)
     row = game.rows()[1]["Theramore"]
-    assert (row.status.docked, row.status.seconds, row.source) == (True, 60, "yours")
+    assert (row.status.docked, row.status.seconds, row.source) == (True, 60, "your ride")
     game.go(MENETHIL, T0 + 100)
     status = game.rows()[1]["Theramore"].status
     assert (status.docked, status.seconds) == (False, pytest.approx(229.315))
 
 
-def test_mark_carries_over_to_the_other_dock(game):
+def test_ride_carries_over_to_the_other_dock(game):
     game.go(MENETHIL)
-    game.ns.MarkDocked(6, 1)
+    game.ns.SetRide(6, game.wow.time)
     game.go(THERAMORE)
     assert game.rows()[1]["Menethil Harbor"].status.seconds == pytest.approx(163.685)
 
 
 def test_alert_once_per_arrival(game):
     game.go(MENETHIL)
-    game.ns.MarkDocked(6, 1)
+    game.ns.SetRide(6, game.wow.time)
     for t in range(1, 700):
         game.go(MENETHIL, T0 + t)
     alerts = [p for p in game.printed() if "Theramore" in p]
@@ -129,7 +129,7 @@ def test_no_alert_from_a_rough_estimate(game):
 
 def test_no_alert_when_off_or_away(game):
     game.go(MENETHIL)
-    game.ns.MarkDocked(6, 1)
+    game.ns.SetRide(6, game.wow.time)
     game.slash("alert")
     for t in range(1, 320):
         game.go(MENETHIL, T0 + t)
@@ -161,8 +161,8 @@ def test_asks_group(game, raid, expected):
 def test_does_not_ask_when_all_set(game):
     game.wow.sendFails = True
     game.go(MENETHIL)
-    game.ns.MarkDocked(5, 1)
-    game.ns.MarkDocked(6, 1)
+    game.ns.SetRide(5, game.wow.time)
+    game.ns.SetRide(6, game.wow.time)
     game.wow.sendFails = False
     game.go(MENETHIL, T0 + 500)
     assert game.sent() == []
@@ -171,7 +171,7 @@ def test_does_not_ask_when_all_set(game):
 def test_only_asks_addons_that_can_answer(game):
     game.wow.sendFails = True
     game.go(MENETHIL)
-    game.ns.MarkDocked(6, 1)
+    game.ns.SetRide(6, game.wow.time)
     game.wow.sendFails = False
     game.go(MENETHIL, T0 + 500)
     assert {p for p, _ in game.sent()} == {"FTrans2"}
@@ -226,12 +226,11 @@ def test_slash_hides_at_dock_until_next_visit(game):
     assert game.rows()[0] == "Menethil Harbor"
 
 
-def test_slash_away_shows_nearest_without_buttons(game):
+def test_slash_away_shows_nearest(game):
     game.go((-3000, -580, 0))
     game.slash()
     port, rows = game.rows()
     assert port == "Menethil Harbor"
-    assert not any(r.canMark for r in rows.values())
     game.slash()
     assert game.rows()[0] is None
 
@@ -246,12 +245,12 @@ def test_slash_with_no_dock_on_map(game):
 def test_realms_are_separate_and_saved(addon):
     game = Game(addon)
     game.go(MENETHIL)
-    game.ns.MarkDocked(6, 1)
-    start = game.a.lua.globals().DocksideDB.realms.Realm[6].own.start
-    same = Game(addon, {"realms": {"Realm": {6: {"own": {"start": start, "observed": start}}}}})
+    game.ns.SetRide(6, game.wow.time)
+    start = game.a.lua.globals().DocksideDB.realms.Realm[6].ride.start
+    same = Game(addon, {"realms": {"Realm": {6: {"ride": {"start": start, "observed": start}}}}})
     same.go(MENETHIL)
-    assert same.rows()[1]["Theramore"].source == "yours"
-    other = Game(addon, {"realms": {"Elsewhere": {6: {"own": {"start": start, "observed": start}}}}})
+    assert same.rows()[1]["Theramore"].source == "your ride"
+    other = Game(addon, {"realms": {"Elsewhere": {6: {"ride": {"start": start, "observed": start}}}}})
     other.go(MENETHIL)
     assert other.rows()[1]["Theramore"].source == "server clock"
 
@@ -260,8 +259,8 @@ def test_realms_are_separate_and_saved(addon):
 def test_damaged_saved_variables(addon, saved):
     game = Game(addon, saved)
     game.go(MENETHIL)
-    game.ns.MarkDocked(6, 1)
-    assert game.rows()[1]["Theramore"].source == "yours"
+    game.ns.SetRide(6, game.wow.time)
+    assert game.rows()[1]["Theramore"].source == "your ride"
     assert game.ns.settings.alert is True
 
 

@@ -14,13 +14,14 @@ It works as soon as you log in. Every boat follows the server's clock, so Docksi
 predict them all. Predictions start with `~` and are usually within a few seconds, or
 within about 25 on the Zephras Isle and Powderfuse Port routes.
 
-An actual sighting replaces the prediction. If another player with Nauticus or
-ForeverTransport is nearby, or in your guild or group, Dockside may get one from them. You
-can also click **Docked now** as the boat docks. Your own click always wins.
+An actual sighting replaces the prediction. Ride a boat and Dockside times it from your
+position, to within about 2 seconds. It says so in chat, and the time is remembered for that
+realm. If another player with Nauticus or ForeverTransport is nearby, or in your guild or
+group, Dockside may get a time from them. Your own ride always wins.
 
 | You see | It means |
 |---|---|
-| `server clock`, `yours`, `Nauticus`, `ForeverTransport` | where the time came from |
+| `server clock`, `your ride`, `Nauticus`, `ForeverTransport` | where the time came from |
 | `~2:14` | a prediction, or a route whose loop time isn't confirmed yet |
 | `?` | another player's time differs from yours by more than 10 seconds |
 
@@ -38,7 +39,7 @@ Dockside never joins a chat channel or changes your channel order.
     .venv/Scripts/python -m pip install -r requirements-dev.txt
     .venv/Scripts/python -m pytest
 
-`Dockside/Routes.lua` is generated. After a game patch, find the build number on wago.tools,
+`Dockside/Routes.lua` and `Dockside/Tracks.lua` are generated. After a game patch, find the build number on wago.tools,
 set `BUILD` in `tools/make_routes.py`, and run `python tools/make_routes.py --fetch BUILD`.
 
 See [CREDITS.md](CREDITS.md).

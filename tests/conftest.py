@@ -1,9 +1,12 @@
+import sys
 from pathlib import Path
 
 import pytest
 from lupa import lua51
 
-ADDON = Path(__file__).resolve().parent.parent / "Dockside"
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
+ADDON = ROOT / "Dockside"
 FAKE_WOW = Path(__file__).resolve().parent / "fake_wow.lua"
 
 

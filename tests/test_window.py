@@ -1,6 +1,6 @@
 import pytest
 
-FILES = ["Routes.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Core.lua", "Window.lua"]
+FILES = ["Routes.lua", "Tracks.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Ride.lua", "Core.lua", "Window.lua"]
 
 
 @pytest.fixture
@@ -23,14 +23,14 @@ def row_text(env, docked=None, seconds=None, source=None, disputed=False, unveri
 
 
 @pytest.mark.parametrize("args,expected", [
-    (dict(docked=False, seconds=134.2, source="yours"), ("Theramore", "arrives in 2:14", "yours")),
+    (dict(docked=False, seconds=134.2, source="your ride"), ("Theramore", "arrives in 2:14", "your ride")),
     (dict(docked=True, seconds=38, source="Nauticus"), ("Theramore", "docked, leaves in 0:38", "Nauticus")),
     (dict(docked=False, seconds=134, source="server clock", estimated=True),
      ("Theramore", "arrives in ~2:14", "server clock")),
-    (dict(docked=False, seconds=134, source="yours", unverified=True), ("Theramore", "arrives in ~2:14", "yours")),
+    (dict(docked=False, seconds=134, source="your ride", unverified=True), ("Theramore", "arrives in ~2:14", "your ride")),
     (dict(docked=True, seconds=38, source="ForeverTransport", unverified=True),
      ("Theramore", "docked, leaves in ~0:38", "ForeverTransport")),
-    (dict(docked=False, seconds=5, source="yours", disputed=True), ("Theramore", "arrives in 0:05", "yours ?")),
+    (dict(docked=False, seconds=5, source="your ride", disputed=True), ("Theramore", "arrives in 0:05", "your ride ?")),
 ])
 def test_row_text(env, args, expected):
     assert tuple(env.ns.RowText and row_text(env, **args)) == expected
@@ -55,22 +55,19 @@ def test_window_follows_docks(env):
     assert window.frame.shown is False
 
 
-def test_button_sets_the_boat_on_its_row(env):
-    go(env, 6500, 850, 1)
+def test_ride_updates_only_that_boat(env):
     go(env, -3800, -580, 0)
     theramore = visible_rows(env)[1]
     assert theramore.source.text == "server clock"
-    theramore.button.scripts.OnClick(theramore.button)
+    env.ns.SetRide(6, env.wow.time)
     assert theramore.time.text == "docked, leaves in 1:00"
-    assert theramore.source.text == "yours"
+    assert theramore.source.text == "your ride"
     assert visible_rows(env)[0].source.text == "server clock"
 
 
-def test_no_buttons_away_from_the_dock(env):
-    go(env, -3000, -580, 0)
-    env.lua.globals().SlashCmdList.DOCKSIDE("")
-    assert env.ns.window.frame.shown is True
-    assert not any(r.button.shown for r in visible_rows(env))
+def test_rows_have_no_button(env):
+    go(env, -3800, -580, 0)
+    assert all(r.button is None for r in visible_rows(env))
 
 
 def test_position_is_saved_and_restored(env):

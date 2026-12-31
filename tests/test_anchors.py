@@ -22,8 +22,8 @@ def env(addon):
     return a
 
 
-def own(env, route, stop, now):
-    env.store.SetOwn(env.store, route, stop, now)
+def ride(env, route, start, now=None):
+    env.store.SetRide(env.store, route, start, now or start)
 
 
 def heard(env, route, start, observed=T0, source="Nauticus", now=T0):
@@ -50,9 +50,9 @@ def test_server_clock_starts_again_when_its_counter_wraps(env):
 
 
 def test_sightings_from_before_the_wrap_are_dropped(env):
-    own(env, 1, 1, WRAP - 100)
+    ride(env, 1, WRAP - 100)
     heard(env, 5, WRAP - 100, observed=WRAP - 100, source="ForeverTransport", now=WRAP - 100)
-    assert best(env, 1, WRAP - 1)[2] == "yours"
+    assert best(env, 1, WRAP - 1)[2] == "your ride"
     assert best(env, 5, WRAP - 1)[2] == "ForeverTransport"
     assert best(env, 1, WRAP + 1)[2] == "server clock"
     assert best(env, 5, WRAP + 1)[2] == "server clock"
@@ -62,20 +62,20 @@ def test_unknown_route(env):
     assert best(env, 99) is None
 
 
-def test_own_click_at_second_stop(env):
-    own(env, 1, 2, T0)
-    assert best(env) == (T0 - 150, 300, "yours", False)
+def test_ride_sets_the_start(env):
+    ride(env, 1, T0 - 150, T0)
+    assert best(env) == (T0 - 150, 300, "your ride", False)
 
 
-def test_heard_used_when_no_own(env):
+def test_heard_used_when_no_ride(env):
     assert heard(env, 1, T0 - 20) is True
     assert best(env) == (T0 - 20, 300, "Nauticus", False)
 
 
-def test_own_beats_newer_heard(env):
-    own(env, 1, 1, T0)
+def test_ride_beats_newer_heard(env):
+    ride(env, 1, T0)
     heard(env, 1, T0 + 5, observed=T0 + 5, now=T0 + 5)
-    assert best(env, now=T0 + 5) == (T0, 300, "yours", False)
+    assert best(env, now=T0 + 5) == (T0, 300, "your ride", False)
 
 
 def test_newer_heard_replaces_older(env):
@@ -93,7 +93,7 @@ def test_older_heard_refused(env):
 
 @pytest.mark.parametrize("shift,disputed", [(10, False), (11, True), (298, False), (600, False), (150, True)])
 def test_disputed_over_10s_around_the_loop(env, shift, disputed):
-    own(env, 1, 1, T0)
+    ride(env, 1, T0)
     heard(env, 1, T0 - shift, observed=T0)
     assert best(env)[3] is disputed
 
@@ -111,7 +111,7 @@ def test_unverified_heard_expires_after_1_hour(env):
 
 
 def test_expired_heard_does_not_dispute(env):
-    own(env, 1, 1, T0)
+    ride(env, 1, T0)
     heard(env, 1, T0 + 100, observed=T0)
     assert best(env, now=T0 + 8 * DAY)[3] is False
 
@@ -134,43 +134,50 @@ def test_future_sighting_refused(env):
     assert heard(env, 1, T0 + 30, observed=T0 + 30) is True
 
 
-def test_second_click_replaces_first(env):
-    own(env, 1, 1, T0)
-    own(env, 1, 1, T0 + 100)
-    assert best(env, now=T0 + 100)[:3] == (T0 + 100, 300, "yours")
+def test_second_ride_replaces_first(env):
+    ride(env, 1, T0)
+    ride(env, 1, T0 + 100)
+    assert best(env, now=T0 + 100)[:3] == (T0 + 100, 300, "your ride")
 
 
 @pytest.mark.parametrize("route", [1, 11])
 @pytest.mark.parametrize("error", [2, 5, 25, 45])
-def test_clicks_never_change_the_loop(env, route, error):
-    own(env, route, 1, T0)
-    own(env, route, 1, T0 + 300 * 1000 + error)
+def test_rides_never_change_the_loop(env, route, error):
+    ride(env, route, T0)
+    ride(env, route, T0 + 300 * 1000 + error)
     assert best(env, route)[:2] == (T0 + 300 * 1000 + error, 300)
 
 
-def test_new_route_data_applies_to_saved_clicks(env):
-    env.saved[1] = env.table({"own": {"start": T0, "observed": T0, "loop": 299.99}})
+def test_new_route_data_applies_to_saved_rides(env):
+    env.saved[1] = env.table({"ride": {"start": T0, "observed": T0, "loop": 299.99}})
     env.ns.ROUTES[1].loop = 340
     assert best(env)[:2] == (T0, 340)
 
 
 def test_bad_saved_data_ignored(env):
     saved = env.table({
-        1: {"own": {"start": "soon", "observed": 5}, "heard": {"start": T0, "source": "Nauticus"}},
-        5: "nonsense", 99: {"own": {"start": T0, "observed": T0}},
-        11: {"own": {"start": float("nan"), "observed": T0}}})
+        1: {"ride": {"start": "soon", "observed": 5}, "heard": {"start": T0, "source": "Nauticus"}},
+        5: "nonsense", 99: {"ride": {"start": T0, "observed": T0}},
+        11: {"ride": {"start": float("nan"), "observed": T0}}})
     store = env.ns.Anchors.New(saved)
     assert [store.Best(store, r, T0).source for r in (1, 5, 11)] == ["server clock"] * 3
     assert store.Best(store, 99, T0) is None
-    store.SetOwn(store, 5, 1, T0)
-    store.SetOwn(store, 1, 1, T0)
-    store.SetOwn(store, 99, 1, T0)
+    store.SetRide(store, 5, T0, T0)
+    store.SetRide(store, 1, T0, T0)
+    store.SetRide(store, 99, T0, T0)
     assert store.Best(store, 5, T0).start == T0
     assert store.Best(store, 1, T0).start == T0
     assert saved[99] is not None
 
 
 def test_saved_data_is_reloaded(env):
-    own(env, 1, 1, T0)
+    ride(env, 1, T0)
     store = env.ns.Anchors.New(env.saved)
     assert store.Best(store, 1, T0).start == T0
+
+
+def test_clicks_saved_by_older_versions_are_dropped(env):
+    env.saved[1] = env.table({"own": {"start": T0, "observed": T0}})
+    assert best(env) == CLOCK
+    ride(env, 1, T0)
+    assert env.saved[1].own is None

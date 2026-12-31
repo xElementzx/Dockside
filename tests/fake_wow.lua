@@ -1,7 +1,7 @@
 -- A stand-in for the parts of WoW that Dockside uses. Tests set `wow.*`.
 wow = {
     time = 1000000, position = nil, secret = {}, realm = "Realm", player = "Me",
-    raid = false, group = false, guild = false, instance = false,
+    raid = false, group = false, guild = false, instance = false, taxi = false,
     secretChecks = 0, serverSkew = 0, sent = {}, printed = {}, sounds = 0, frames = {}, tickers = {}, prefixes = {}, sendFails = false,
 }
 
@@ -15,6 +15,7 @@ function GetServerTime() return math.floor(wow.time) + wow.serverSkew end
 function UnitPosition()
     if wow.position then return wow.position[1], wow.position[2], 0, wow.position[3] end
 end
+function UnitOnTaxi() return wow.taxi end
 function UnitName() return wow.player end
 function GetRealmName() return wow.realm end
 function IsInRaid() return wow.raid end

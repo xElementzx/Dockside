@@ -7,6 +7,8 @@ local ALERT_AT = 30
 local CLOCK_SETTLE_SECONDS = 2
 
 local store
+local ride            -- your last few positions
+local ridingRoute     -- the boat this ride has already timed
 local nearPort        -- the port you're standing at
 local shownPort       -- the port in the window; nearPort unless /dock changed it
 local override        -- "show" or "hide" after /dock, until you reach or leave a dock
@@ -75,7 +77,7 @@ local function rowsFor(port)
                     routeId = id, stopIndex = stopIndex, destination = destination(route, stopIndex),
                     status = ns.Schedule.Status(route, stopIndex, best.start, now, best.loop),
                     source = best.source, disputed = best.disputed, estimated = best.estimated,
-                    unverified = route.unverified, canMark = port == nearPort,
+                    unverified = route.unverified,
                 }
             end
         end
@@ -94,9 +96,38 @@ local function refreshWindow()
     if ns.window then ns.window:Refresh() end
 end
 
-function ns.MarkDocked(routeId, stopIndex)
-    store:SetOwn(routeId, stopIndex, ns.Now())
+-- `start` is the server time when the boat's loop was at 0.
+function ns.SetRide(routeId, start)
+    store:SetRide(routeId, start, ns.Now())
     refreshWindow()
+end
+
+local function routeName(route)
+    local names = {}
+    for i, stop in ipairs(route.stops) do names[i] = stop.name end
+    return table.concat(names, " - ")
+end
+
+-- When a boat carries you, your position shows exactly where it is.
+local function checkRide()
+    local x, y, map = position()
+    local onTaxi = UnitOnTaxi("player")
+    if not x or (ns.Readable(onTaxi) and onTaxi) then
+        ride:Reset()
+    else
+        ride:Add(ns.Now(), x, y, map)
+    end
+    local routeId, pathStart = ride:Match()
+    if not routeId then
+        if #ride.samples < 2 then ridingRoute = nil end
+        return
+    end
+    local route = ns.ROUTES[routeId]
+    ns.SetRide(routeId, pathStart + route.clockOffset)
+    if ridingRoute ~= routeId then
+        ridingRoute = routeId
+        say("timed the " .. routeName(route) .. " boat from your ride")
+    end
 end
 
 local function updatePort()
@@ -159,6 +190,7 @@ local function checkAlerts(rows)
 end
 
 local function tick()
+    checkRide()
     updatePort()
     if nearPort then
         local rows = rowsFor(nearPort)
@@ -214,6 +246,7 @@ local function login(frame)
     if type(ns.settings.alert) ~= "boolean" then ns.settings.alert = true end
     store = ns.Anchors.New(subtable(subtable(DocksideDB, "realms"), GetRealmName()))
 
+    ride = ns.Ride.New()
     for _, request in ipairs(ns.Messages.Requests()) do
         C_ChatInfo.RegisterAddonMessagePrefix(request.prefix)
         listening[request.prefix] = true
