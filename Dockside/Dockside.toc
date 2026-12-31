@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Dockside
 ## Notes: Boat and zeppelin countdowns when you're at a dock.
-## Version: 0.10.0-beta1
+## Version: 0.10.0-beta2
 ## Author: xElementzx
 ## X-License: GPL-3.0-or-later
 ## SavedVariables: DocksideDB

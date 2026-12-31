@@ -85,11 +85,11 @@ ns.ROUTES = {
         },
     },
     [13] = {
-        id = 13, kind = "zeppelin", loop = 358.8131, unverified = true, nauticus = false, forevertransport = false,
+        id = 13, kind = "zeppelin", loop = 358.81589, unverified = false, nauticus = false, forevertransport = false,
         clockOffset = 252.775, nauticusOffset = 0,
         stops = {
             { port = "High Order Dock", name = "Zephras Isle", arrive = 0, depart = 60, map = 2991, x = 1848.285, y = 569.149 },
-            { port = "Dalaran", name = "Dalaran", arrive = 191.195, depart = 251.195, map = 0, x = 544.8, y = 424.21 },
+            { port = "Dalaran", name = "Dalaran", arrive = 191.198, depart = 251.198, map = 0, x = 544.8, y = 424.21 },
         },
     },
     [14] = {
