@@ -25,7 +25,7 @@ theme, or to turn the route line, the alert or sharing on or off.
 
 It works as soon as you log in. Every boat follows the server's clock, so Dockside can
 predict them all. Predictions start with `~` and are usually within a few seconds, or
-within about 25 on the Zephras Isle routes.
+possibly about 25 on the Zephras Isle to Skywatch Plateau zeppelin, which hasn't been checked yet.
 
 An actual sighting replaces the prediction. Ride a boat and Dockside times it from your
 position, to within about 2 seconds, and remembers it for that realm. If another player with Dockside, Nauticus or ForeverTransport is nearby, or in your guild

@@ -265,6 +265,8 @@ local function channelsToUse()
     return channels
 end
 
+local sentRides = {} -- rides we've sent, to know them if they come back
+
 local function send(prefix, text, channel)
     pcall(C_ChatInfo.SendAddonMessage, prefix, text, channel)
 end
@@ -276,7 +278,11 @@ local function shareRides(channel, routeIds)
         local r = store:Ride(routeId, now)
         if r then rides[#rides + 1] = { routeId = routeId, start = r.start, observed = r.observed } end
     end
-    if #rides > 0 then send("Dockside", ns.Messages.Share(rides), channel) end
+    if #rides > 0 then
+        local text = ns.Messages.Share(rides)
+        sentRides[text] = true
+        send("Dockside", text, channel)
+    end
 end
 
 local function shareTimes()
@@ -342,6 +348,8 @@ end
 local function onAddonMessage(prefix, text, channel, sender)
     if not (ns.Readable(prefix) and ns.Readable(text) and ns.Readable(channel) and ns.Readable(sender)) then return end
     if not listening[prefix] or sender:match("^[^-]+") == UnitName("player") then return end
+    -- The guild channel can send our own messages back under a name that doesn't match.
+    if prefix == "Dockside" and sentRides[text] then return end
     local now = ns.Now()
     local sightings, used = ns.Messages.Decode(prefix, text, now), 0
     for _, s in ipairs(sightings) do

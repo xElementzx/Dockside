@@ -152,3 +152,13 @@ def test_every_ride_fits_in_one_message(game_messages, addon):
     assert len(text) <= 253
     [first, *_] = a.ns.Messages.Decode("Dockside", text, 1798686400).values()
     assert (first.routeId, first.start, first.observed) == (1, 1798686207.70, 1798686377.43)
+
+
+def test_ignores_its_own_messages_coming_back(rider):
+    # Seen in the game: the guild channel echoes them under a name we don't recognise.
+    rider.hear("Dockside", "Q1 6", channel="GUILD")
+    tick(rider, FAR_AWAY, range(T0, T0 + 6))
+    [text] = rider.shared()
+    rider.hear("Dockside", text, sender="Not My Name", channel="GUILD")
+    saved = rider.a.lua.globals().DocksideDB.realms.Realm[6]
+    assert saved.ride and not saved.heard

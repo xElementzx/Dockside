@@ -24,7 +24,7 @@ def test_three_stop_loop():
     assert route(5)["loop"] == pytest.approx(486.226, abs=0.03)
 
 
-@pytest.mark.parametrize("rid,loop", [(6, 329.31492), (7, 316.10283), (11, 246.63489), (12, 346.7597), (13, 358.8131)])
+@pytest.mark.parametrize("rid,loop", [(6, 329.31492), (7, 316.10283), (11, 246.63489), (12, 346.7597)])
 def test_override_sets_loop(rid, loop):
     assert route(rid)["loop"] == pytest.approx(loop, abs=0.001)
 
@@ -65,6 +65,15 @@ def test_clock_offset(rid, offset):
     assert route(rid)["clockOffset"] == pytest.approx(offset, abs=0.3)
 
 
+# When each loop was at 0, timed by riding on 2026-12-31, thousands of loops after the
+# server's counter started.
+@pytest.mark.parametrize("rid,start", [(5, 1798697876.83), (6, 1798697219.145), (8, 1798696278.716),
+                                       (13, 1798700668.829), (14, 1798690946.732)])
+def test_predicts_the_rides(rid, start):
+    late = (start % (2 ** 32 / 1000) - route(rid)["clockOffset"]) % route(rid)["loop"]
+    assert min(late, route(rid)["loop"] - late) < 3.5
+
+
 def test_loops_keep_enough_digits_for_the_server_clock():
     assert "loop = 316.10283," in make_routes.to_lua(list(BUILT.values()))
 
@@ -76,7 +85,7 @@ def test_stops_are_ordered_inside_loop():
 
 
 def test_flags():
-    assert [i for i, r in BUILT.items() if r["unverified"]] == [12, 13]
+    assert [i for i, r in BUILT.items() if r["unverified"]] == [12]
     assert [i for i, r in BUILT.items() if not r["nauticus"]] == [5, 12, 13]
     assert [i for i, r in BUILT.items() if not r["forevertransport"]] == [12, 13]
     assert route(11)["nauticusOffset"] == 17.47
