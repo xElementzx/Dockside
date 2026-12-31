@@ -24,7 +24,8 @@ Built for **WoW Forever**.
 ### Times that correct themselves
 - Boats follow the server's clock, so Dockside can **predict them all** without seeing them first. Predictions start with `~`.
 - **Ride a boat** and Dockside times it from your position, to within about 2 seconds, and remembers it.
-- It can also use times from nearby, guild or group players running **Nauticus** or **ForeverTransport**.
+- It can also use times from nearby, guild or group players running **Dockside**, **Nauticus** or **ForeverTransport**.
+- Your own rides are **shared with other Dockside users** in your guild, group and nearby, using hidden addon messages. Turn it off with **Share my rides** in the right-click menu.
 
 ### Stays out of the way
 - Appears when you reach a dock, **stays open while you're on board**, and closes when you walk away.
@@ -36,7 +37,7 @@ Built for **WoW Forever**.
 
 ## Usage
 
-Drag the window to move it. Right-click it for themes, the route line and the alert.
+Drag the window to move it. Right-click it for themes, the route line, the alert and sharing.
 
 | Command | What it does |
 |---|---|

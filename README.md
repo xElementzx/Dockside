@@ -21,15 +21,20 @@ when the boat next gets there, with your own dock's time in gold. The three-stop
 Auberdine) shows its whole circuit, with the stop it's at or heading for lit up.
 
 Drag the window to move it. Its **X** hides it until the next dock. Right-click it to pick a
-theme, or to turn the route line or the alert on or off.
+theme, or to turn the route line, the alert or sharing on or off.
 
 It works as soon as you log in. Every boat follows the server's clock, so Dockside can
 predict them all. Predictions start with `~` and are usually within a few seconds, or
 within about 25 on the Zephras Isle routes.
 
 An actual sighting replaces the prediction. Ride a boat and Dockside times it from your
-position, to within about 2 seconds, and remembers it for that realm. If another player with Nauticus or ForeverTransport is nearby, or in your guild or
-group, Dockside may get a time from them. Your own ride always wins.
+position, to within about 2 seconds, and remembers it for that realm. If another player with Dockside, Nauticus or ForeverTransport is nearby, or in your guild
+or group, Dockside may get a time from them. Your own ride always wins.
+
+Dockside also shares your rides with other Dockside users in your guild and group and nearby, in
+hidden messages: when you reach the next dock, and when someone asks. It sends which boat you rode
+and when, and never passes on times it got from others. Right-click the window and untick
+**Share my rides** to stop.
 
 | You see | It means |
 |---|---|

@@ -6,7 +6,7 @@ import pytest
 import nauticus
 
 ADDON = Path(__file__).resolve().parent.parent / "Dockside"
-FILES = ["Routes.lua", "Tracks.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Ride.lua", "Core.lua"]
+FILES = ["Routes.lua", "Tracks.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Share.lua", "Ride.lua", "Core.lua"]
 MENETHIL = (-3800, -580, 0)
 THERAMORE = (-4016, -4740, 1)
 FAR_AWAY = (0, 0, 0)
@@ -143,7 +143,8 @@ def test_no_alert_when_off_or_away(game):
 def test_asks_when_only_estimated_and_waits_180s(game):
     game.wow.guild = True
     game.go(MENETHIL)
-    first = [("NauticSync", "GUILD"), ("NauticSync", "YELL"), ("FTrans2", "GUILD"), ("FTrans2", "YELL")]
+    first = [("NauticSync", "GUILD"), ("NauticSync", "YELL"), ("FTrans2", "GUILD"), ("FTrans2", "YELL"),
+             ("Dockside", "GUILD"), ("Dockside", "YELL")]
     assert game.sent() == first
     game.go(MENETHIL, T0 + 179)
     assert game.sent() == first
@@ -174,7 +175,7 @@ def test_only_asks_addons_that_can_answer(game):
     game.ns.SetRide(6, game.wow.time)
     game.wow.sendFails = False
     game.go(MENETHIL, T0 + 500)
-    assert {p for p, _ in game.sent()} == {"FTrans2"}
+    assert {p for p, _ in game.sent()} == {"FTrans2", "Dockside"}
 
 
 def test_does_not_ask_away_or_in_instance(game):
@@ -205,7 +206,7 @@ def test_own_and_secret_messages_ignored(game):
 
 
 def test_registers_prefixes(game):
-    assert dict(game.wow.prefixes.items()) == {"NauticSync": True, "FTrans2": True}
+    assert dict(game.wow.prefixes.items()) == {"NauticSync": True, "FTrans2": True, "Dockside": True}
 
 
 def test_debug_prints_messages(game):

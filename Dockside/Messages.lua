@@ -1,5 +1,5 @@
--- Reads boat sightings from Nauticus and ForeverTransport messages, and builds
--- requests for them. No game calls. Any player can send these messages, so
+-- Reads boat sightings from other Dockside users and from Nauticus and
+-- ForeverTransport messages, and builds requests for them. No game calls. Any player can send these messages, so
 -- anything unexpected is dropped.
 local _, ns = ...
 
@@ -110,9 +110,57 @@ local function decodeForeverTransport(text, now)
     } }
 end
 
+-- Dockside -------------------------------------------------------------------
+-- "Q1 5,6" asks about boats 5 and 6. "R1 6:start:observed,..." gives rides: the
+-- server time the boat's loop was at 0, and when it was ridden.
+
+local DOCKSIDE = "Dockside"
+local MOST_RIDES = 6 -- in one message
+
+local function docksideRequest(routeIds)
+    return "Q1 " .. table.concat(routeIds, ",")
+end
+
+-- The boats another Dockside user is asking about.
+function Messages.Wanted(prefix, text)
+    local routeIds, seen = {}, {}
+    if prefix ~= DOCKSIDE or type(text) ~= "string" or #text > MAX_LENGTH then return routeIds end
+    for id in (text:match("^Q1 (.+)$") or ""):gmatch("[^,]+") do
+        id = decimal(id)
+        if id and ns.ROUTES[id] and not seen[id] then
+            seen[id] = true
+            routeIds[#routeIds + 1] = id
+        end
+    end
+    return routeIds
+end
+
+-- `rides` is a list of { routeId, start, observed }.
+function Messages.Share(rides)
+    local entries = {}
+    for i = 1, math.min(#rides, MOST_RIDES) do
+        entries[i] = ("%d:%.2f:%.2f"):format(rides[i].routeId, rides[i].start, rides[i].observed)
+    end
+    return "R1 " .. table.concat(entries, ",")
+end
+
+local function decodeDockside(text, now)
+    local found = {}
+    for entry in (text:match("^R1 (.+)$") or ""):gmatch("[^,]+") do
+        local id, start, observed = entry:match("^([^:]+):([^:]+):([^:]+)$")
+        if id then id, start, observed = decimal(id), decimal(start), decimal(observed) end
+        local route = id and ns.ROUTES[id]
+        if route and start and observed and observed <= now + FUTURE_SLACK and now - observed <= MAX_AGE
+            and start <= now + route.loop and now - start <= MAX_AGE then
+            found[#found + 1] = { routeId = id, source = DOCKSIDE, start = start, observed = observed }
+        end
+    end
+    return found
+end
+
 -- Shared --------------------------------------------------------------------
 
-local DECODERS = { [NAUTICUS] = decodeNauticus, [FOREVER_TRANSPORT] = decodeForeverTransport }
+local DECODERS = { [DOCKSIDE] = decodeDockside, [NAUTICUS] = decodeNauticus, [FOREVER_TRANSPORT] = decodeForeverTransport }
 
 function Messages.Decode(prefix, text, now)
     local decoder = DECODERS[prefix]
@@ -120,9 +168,12 @@ function Messages.Decode(prefix, text, now)
     return decoder(text, now)
 end
 
+-- `flag` marks the routes an addon can answer for. Without one, it's all of them, and
+-- `build` makes the text from the ones you want.
 function Messages.Requests()
     return {
         { prefix = NAUTICUS, text = nauticusRequest(), flag = "nauticus" },
         { prefix = FOREVER_TRANSPORT, text = FOREVER_TRANSPORT_REQUEST, flag = "forevertransport" },
+        { prefix = DOCKSIDE, build = docksideRequest },
     }
 end

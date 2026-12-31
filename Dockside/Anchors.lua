@@ -11,7 +11,8 @@ local FUTURE_SLACK = 30
 local HEARD_LIFETIME = 7 * 24 * 60 * 60
 local UNVERIFIED_HEARD_LIFETIME = 60 * 60
 
-local ALLOWED_BY = { Nauticus = "nauticus", ForeverTransport = "forevertransport" }
+-- The route flag each addon needs, or true for any route.
+local ALLOWED_BY = { Dockside = true, Nauticus = "nauticus", ForeverTransport = "forevertransport" }
 
 local function isNumber(v)
     return type(v) == "number" and v == v and v > -math.huge and v < math.huge
@@ -64,7 +65,8 @@ end
 -- `channel` is the chat channel the message came over.
 function Anchors:SetHeard(routeId, start, observed, source, now, channel)
     local route = ns.ROUTES[routeId]
-    if not route or not ALLOWED_BY[source] or not route[ALLOWED_BY[source]] then return false end
+    local allowed = ALLOWED_BY[source]
+    if not route or not allowed or not (allowed == true or route[allowed]) then return false end
     if not isNumber(start) or not isNumber(observed) then return false end
     if observed > now + FUTURE_SLACK or not isFresh(route, observed, now) then return false end
     local current = self:Heard(routeId, now)
