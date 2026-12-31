@@ -53,7 +53,15 @@ def test_menethil_lists_both_boats(game):
     port, rows = game.rows()
     assert port == "Menethil Harbor"
     assert list(rows) == ["Southshore, Auberdine", "Theramore"]
-    assert all(r.status is None and r.canMark for r in rows.values())
+    assert all(r.status and r.estimated and r.source == "server clock" and r.canMark for r in rows.values())
+
+
+def test_server_clock_matches_a_real_ride(game):
+    """A ride on 2026-12-31 put this boat 34.3 s into its path, about 7.6 s from Rut'theran."""
+    game.go((8532, 1023, 1), 1798669499)
+    status = game.rows()[1]["Auberdine"].status
+    assert status.docked is False
+    assert status.seconds == pytest.approx(7.6, abs=3)
 
 
 def test_no_port_far_away(game):
@@ -85,14 +93,14 @@ def test_mark_docked_sets_countdown(game):
     assert (row.status.docked, row.status.seconds, row.source) == (True, 60, "yours")
     game.go(MENETHIL, T0 + 100)
     status = game.rows()[1]["Theramore"].status
-    assert (status.docked, status.seconds) == (False, pytest.approx(229.316))
+    assert (status.docked, status.seconds) == (False, pytest.approx(229.315))
 
 
 def test_mark_carries_over_to_the_other_dock(game):
     game.go(MENETHIL)
     game.ns.MarkDocked(6, 1)
     game.go(THERAMORE)
-    assert game.rows()[1]["Menethil Harbor"].status.seconds == pytest.approx(163.686)
+    assert game.rows()[1]["Menethil Harbor"].status.seconds == pytest.approx(163.685)
 
 
 def test_alert_once_per_arrival(game):
@@ -100,9 +108,23 @@ def test_alert_once_per_arrival(game):
     game.ns.MarkDocked(6, 1)
     for t in range(1, 700):
         game.go(MENETHIL, T0 + t)
-    alerts = [p for p in game.printed() if "arrives in 30 seconds" in p]
+    alerts = [p for p in game.printed() if "Theramore" in p]
     assert alerts == ["Dockside: Theramore boat arrives in 30 seconds"] * 2
-    assert game.wow.sounds == 2
+    assert game.wow.sounds == len(game.printed())
+
+
+def test_estimated_alert_says_about(game):
+    game.go(THERAMORE)
+    for t in range(1, 330):
+        game.go(THERAMORE, T0 + t)
+    assert game.printed() == ["Dockside: Menethil Harbor boat arrives in about 30 seconds"]
+
+
+def test_no_alert_from_a_rough_estimate(game):
+    for t in range(0, 280):
+        game.go((-8232, -5800, 0), T0 + t)
+    assert game.rows()[1]["Steamwheedle Port"].status
+    assert game.printed() == []
 
 
 def test_no_alert_when_off_or_away(game):
@@ -118,7 +140,7 @@ def test_no_alert_when_off_or_away(game):
     assert game.printed() == ["Dockside: alert off", "Dockside: alert on"]
 
 
-def test_asks_when_unset_and_waits_180s(game):
+def test_asks_when_only_estimated_and_waits_180s(game):
     game.wow.guild = True
     game.go(MENETHIL)
     first = [("NauticSync", "GUILD"), ("NauticSync", "YELL"), ("FTrans2", "GUILD"), ("FTrans2", "YELL")]
@@ -166,7 +188,7 @@ def test_heard_time_fills_row(game):
     game.go(MENETHIL)
     game.hear("NauticSync", nauticus.message([(6, 100_000)]))
     row = game.rows()[1]["Theramore"]
-    assert (row.source, row.status.seconds) == ("Nauticus", pytest.approx(229.316))
+    assert (row.source, row.status.seconds) == ("Nauticus", pytest.approx(229.315))
     game.hear("FTrans2", f"A|5|1|{T0}.000|{T0}.000|3", channel="WHISPER")
     assert game.rows()[1]["Southshore, Auberdine"].source == "ForeverTransport"
 
@@ -179,7 +201,7 @@ def test_own_and_secret_messages_ignored(game):
     game.wow.secret[text] = True
     game.hear("NauticSync", text)
     game.hear("NauticSync", None)
-    assert game.rows()[1]["Theramore"].status is None
+    assert game.rows()[1]["Theramore"].source == "server clock"
 
 
 def test_registers_prefixes(game):
@@ -231,7 +253,7 @@ def test_realms_are_separate_and_saved(addon):
     assert same.rows()[1]["Theramore"].source == "yours"
     other = Game(addon, {"realms": {"Elsewhere": {6: {"own": {"start": start, "observed": start}}}}})
     other.go(MENETHIL)
-    assert other.rows()[1]["Theramore"].status is None
+    assert other.rows()[1]["Theramore"].source == "server clock"
 
 
 @pytest.mark.parametrize("saved", ["junk", {"realms": 3, "settings": "x"}, {"realms": {"Realm": 7}}])

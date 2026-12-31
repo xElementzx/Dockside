@@ -9,8 +9,7 @@ local REFRESH_SECONDS = 0.5
 
 -- Destination, time and source, as shown in a row.
 function ns.RowText(row)
-    if not row.status then return row.destination, "not set", "" end
-    local time = (row.unverified and "~" or "") .. ns.Schedule.Format(row.status.seconds)
+    local time = ((row.unverified or row.estimated) and "~" or "") .. ns.Schedule.Format(row.status.seconds)
     local text = (row.status.docked and "docked, leaves in " or "arrives in ") .. time
     return row.destination, text, row.source .. (row.disputed and " ?" or "")
 end
@@ -74,7 +73,7 @@ local function createRow(index)
     row.button:SetScript("OnClick", function() ns.MarkDocked(row.routeId, row.stopIndex) end)
     row.button:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText("Click as the boat docks")
+        GameTooltip:SetText("Click as the boat docks to make this time exact")
         GameTooltip:Show()
     end)
     row.button:SetScript("OnLeave", function() GameTooltip:Hide() end)

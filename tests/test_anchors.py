@@ -12,10 +12,10 @@ def stops():
 def env(addon):
     a = addon(["Schedule.lua"])
     a.ns.ROUTES = a.table({
-        1: {"id": 1, "loop": 300, "unverified": False, "nauticus": True, "forevertransport": True, "stops": stops()},
-        5: {"id": 5, "loop": 300, "unverified": False, "nauticus": False, "forevertransport": True, "stops": stops()},
-        11: {"id": 11, "loop": 300, "unverified": True, "nauticus": True, "forevertransport": True, "stops": stops()},
-        12: {"id": 12, "loop": 300, "unverified": True, "nauticus": False, "forevertransport": False, "stops": stops()}})
+        1: {"id": 1, "loop": 300, "clockOffset": 40, "unverified": False, "nauticus": True, "forevertransport": True, "stops": stops()},
+        5: {"id": 5, "loop": 300, "clockOffset": 40, "unverified": False, "nauticus": False, "forevertransport": True, "stops": stops()},
+        11: {"id": 11, "loop": 300, "clockOffset": 40, "unverified": True, "nauticus": True, "forevertransport": True, "stops": stops()},
+        12: {"id": 12, "loop": 300, "clockOffset": 40, "unverified": True, "nauticus": False, "forevertransport": False, "stops": stops()}})
     a.load("Anchors.lua")
     a.saved = a.table({})
     a.store = a.ns.Anchors.New(a.saved)
@@ -35,8 +35,31 @@ def best(env, route=1, now=T0):
     return b and (b.start, b.loop, b.source, b.disputed)
 
 
-def test_nothing_known(env):
-    assert best(env) is None
+CLOCK = (40, 300, "server clock", False)
+WRAP = 2**32 / 1000
+
+
+def test_server_clock_used_when_nothing_seen(env):
+    assert best(env) == CLOCK
+    assert best(env, 12) == CLOCK
+
+
+def test_server_clock_starts_again_when_its_counter_wraps(env):
+    assert best(env, now=WRAP * 3 - 1)[0] == pytest.approx(WRAP * 2 + 40)
+    assert best(env, now=WRAP * 3 + 1)[0] == pytest.approx(WRAP * 3 + 40)
+
+
+def test_sightings_from_before_the_wrap_are_dropped(env):
+    own(env, 1, 1, WRAP - 100)
+    heard(env, 5, WRAP - 100, observed=WRAP - 100, source="ForeverTransport", now=WRAP - 100)
+    assert best(env, 1, WRAP - 1)[2] == "yours"
+    assert best(env, 5, WRAP - 1)[2] == "ForeverTransport"
+    assert best(env, 1, WRAP + 1)[2] == "server clock"
+    assert best(env, 5, WRAP + 1)[2] == "server clock"
+
+
+def test_unknown_route(env):
+    assert best(env, 99) is None
 
 
 def test_own_click_at_second_stop(env):
@@ -77,14 +100,14 @@ def test_disputed_over_10s_around_the_loop(env, shift, disputed):
 
 def test_heard_expires_after_7_days(env):
     heard(env, 1, T0)
-    assert best(env, now=T0 + 7 * DAY) is not None
-    assert best(env, now=T0 + 7 * DAY + 1) is None
+    assert best(env, now=T0 + 7 * DAY)[2] == "Nauticus"
+    assert best(env, now=T0 + 7 * DAY + 1) == CLOCK
 
 
 def test_unverified_heard_expires_after_1_hour(env):
     heard(env, 11, T0)
-    assert best(env, 11, now=T0 + 3600) is not None
-    assert best(env, 11, now=T0 + 3601) is None
+    assert best(env, 11, now=T0 + 3600)[2] == "Nauticus"
+    assert best(env, 11, now=T0 + 3601) == CLOCK
 
 
 def test_expired_heard_does_not_dispute(env):
@@ -137,7 +160,8 @@ def test_bad_saved_data_ignored(env):
         5: "nonsense", 99: {"own": {"start": T0, "observed": T0}},
         11: {"own": {"start": float("nan"), "observed": T0}}})
     store = env.ns.Anchors.New(saved)
-    assert [store.Best(store, r, T0) for r in (1, 5, 99, 11)] == [None] * 4
+    assert [store.Best(store, r, T0).source for r in (1, 5, 11)] == ["server clock"] * 3
+    assert store.Best(store, 99, T0) is None
     store.SetOwn(store, 5, 1, T0)
     store.SetOwn(store, 1, 1, T0)
     store.SetOwn(store, 99, 1, T0)

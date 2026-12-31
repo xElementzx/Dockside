@@ -10,16 +10,18 @@ type `/reload`, or start the game if it isn't running.
 
 ## Use
 
-The first time you use a route it may say "not set". Click **Docked now** as the boat
-docks. That sets the route at every dock it visits, and it's remembered for that realm.
+It works as soon as you log in. Every boat follows the server's clock, so Dockside can
+predict them all. Predictions start with `~` and are usually within a few seconds, or
+within about 25 on the Zephras Isle and Powderfuse Port routes.
 
-If another player with Nauticus or ForeverTransport is nearby, or in your guild or group,
-Dockside may get a time from them first. Your own click always wins.
+An actual sighting replaces the prediction. If another player with Nauticus or
+ForeverTransport is nearby, or in your guild or group, Dockside may get one from them. You
+can also click **Docked now** as the boat docks. Your own click always wins.
 
 | You see | It means |
 |---|---|
-| `yours`, `Nauticus`, `ForeverTransport` | where the time came from |
-| `~2:14` | this route's loop time isn't confirmed yet, so it may drift |
+| `server clock`, `yours`, `Nauticus`, `ForeverTransport` | where the time came from |
+| `~2:14` | a prediction, or a route whose loop time isn't confirmed yet |
 | `?` | another player's time differs from yours by more than 10 seconds |
 
 | Command | What it does |

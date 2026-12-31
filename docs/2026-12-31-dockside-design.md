@@ -1,5 +1,15 @@
 # Dockside: boat and zeppelin timers for WoW: Forever
 
+> **Changed in 0.2.0: no click needed.** Every boat's place on its path is Unix time in
+> milliseconds, modulo 2^32, modulo its loop length. So the server clock predicts every boat,
+> and a sighting or click replaces the prediction. This supersedes everything below about
+> "not set", needing a first observation, and Nauticus loop overrides. Azeroth Tripview found
+> the rule. We checked it against one real ride (Rut'theran - Auberdine, 2026-12-31): predicted
+> 36.0 s into the path, observed 34.3 s. The counter next starts again on about 10 January
+> 2027, when older sightings are dropped. Loop lengths now come from Tripview's measurements,
+> because the calculated ones drift by up to about 11 s before the counter wraps, and more on
+> routes 11-13.
+
 Status: approved by the author, 2026-12-31. "Dockside" is a working name.
 
 ## What it's for

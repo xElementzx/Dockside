@@ -4,100 +4,100 @@ local _, ns = ...
 
 ns.ROUTES = {
     [1] = {
-        id = 1, loop = 356.287, unverified = false, nauticus = true, forevertransport = true,
-        nauticusOffset = 0,
+        id = 1, loop = 356.2872, unverified = false, nauticus = true, forevertransport = true,
+        clockOffset = 49.776, nauticusOffset = 0,
         stops = {
             { port = "Orgrimmar", name = "Orgrimmar", arrive = 0, depart = 60, map = 1, x = 1318.107, y = -4658.047 },
             { port = "Undercity", name = "Undercity", arrive = 190.922, depart = 250.922, map = 0, x = 2062.376, y = 292.998 },
         },
     },
     [2] = {
-        id = 2, loop = 303.466, unverified = false, nauticus = true, forevertransport = true,
-        nauticusOffset = 0,
+        id = 2, loop = 303.4662, unverified = false, nauticus = true, forevertransport = true,
+        clockOffset = 203.582, nauticusOffset = 0,
         stops = {
             { port = "Orgrimmar", name = "Orgrimmar", arrive = 0, depart = 60, map = 1, x = 1360.854, y = -4631.312 },
-            { port = "Grom'gol", name = "Grom'gol", arrive = 138.443, depart = 198.443, map = 0, x = -12464.009, y = 231.565 },
+            { port = "Grom'gol", name = "Grom'gol", arrive = 138.444, depart = 198.444, map = 0, x = -12464.009, y = 231.565 },
         },
     },
     [3] = {
-        id = 3, loop = 335.298, unverified = false, nauticus = true, forevertransport = true,
-        nauticusOffset = 0,
+        id = 3, loop = 335.2972, unverified = false, nauticus = true, forevertransport = true,
+        clockOffset = 233.158, nauticusOffset = 0,
         stops = {
             { port = "Undercity", name = "Undercity", arrive = 0, depart = 60, map = 0, x = 2062.599, y = 235.264 },
-            { port = "Grom'gol", name = "Grom'gol", arrive = 156.018, depart = 216.018, map = 0, x = -12406.891, y = 211.838 },
+            { port = "Grom'gol", name = "Grom'gol", arrive = 156.017, depart = 216.017, map = 0, x = -12406.891, y = 211.838 },
         },
     },
     [4] = {
-        id = 4, loop = 350.822, unverified = false, nauticus = true, forevertransport = true,
-        nauticusOffset = 0,
+        id = 4, loop = 350.82235, unverified = false, nauticus = true, forevertransport = true,
+        clockOffset = 66.859, nauticusOffset = 0,
         stops = {
             { port = "Ratchet", name = "Ratchet", arrive = 0, depart = 60, map = 1, x = -1005.613, y = -3841.648 },
             { port = "Booty Bay", name = "Booty Bay", arrive = 166.875, depart = 226.875, map = 0, x = -14277.745, y = 582.866 },
         },
     },
     [5] = {
-        id = 5, loop = 486.206, unverified = false, nauticus = false, forevertransport = true,
-        nauticusOffset = 0,
+        id = 5, loop = 486.20714, unverified = false, nauticus = false, forevertransport = true,
+        clockOffset = 43.527, nauticusOffset = 0,
         stops = {
             { port = "Menethil Harbor", name = "Menethil Harbor", arrive = 0, depart = 60, map = 0, x = -3709.475, y = -575.099 },
             { port = "Southshore", name = "Southshore", arrive = 202.143, depart = 262.143, map = 0, x = -1102.614, y = -554.733 },
-            { port = "Auberdine", name = "Auberdine", arrive = 346.746, depart = 406.746, map = 1, x = 6406.216, y = 823.081 },
+            { port = "Auberdine", name = "Auberdine", arrive = 346.747, depart = 406.747, map = 1, x = 6406.216, y = 823.081 },
         },
     },
     [6] = {
-        id = 6, loop = 329.316, unverified = false, nauticus = true, forevertransport = true,
-        nauticusOffset = 0,
+        id = 6, loop = 329.31492, unverified = false, nauticus = true, forevertransport = true,
+        clockOffset = 54.308, nauticusOffset = 0,
         stops = {
             { port = "Menethil Harbor", name = "Menethil Harbor", arrive = 0, depart = 60, map = 0, x = -3905.225, y = -585.808 },
-            { port = "Theramore", name = "Theramore", arrive = 163.686, depart = 223.686, map = 1, x = -4016.39, y = -4740.588 },
+            { port = "Theramore", name = "Theramore", arrive = 163.685, depart = 223.685, map = 1, x = -4016.39, y = -4740.588 },
         },
     },
     [7] = {
-        id = 7, loop = 316.254, unverified = false, nauticus = true, forevertransport = true,
-        nauticusOffset = 0,
+        id = 7, loop = 316.10283, unverified = false, nauticus = true, forevertransport = true,
+        clockOffset = 42.034, nauticusOffset = 0,
         stops = {
             { port = "Rut'theran", name = "Rut'theran", arrive = 0, depart = 60, map = 1, x = 8532.013, y = 1023.708 },
             { port = "Auberdine", name = "Auberdine", arrive = 164.255, depart = 224.255, map = 1, x = 6594.373, y = 759.827 },
         },
     },
     [8] = {
-        id = 8, loop = 317.043, unverified = false, nauticus = true, forevertransport = true,
-        nauticusOffset = 0,
+        id = 8, loop = 317.0442, unverified = false, nauticus = true, forevertransport = true,
+        clockOffset = 287.043, nauticusOffset = 0,
         stops = {
             { port = "Feathermoon", name = "Feathermoon", arrive = 0, depart = 60, map = 1, x = -4197.309, y = 3286.631 },
-            { port = "Forgotten Coast", name = "Forgotten Coast", arrive = 120.109, depart = 180.109, map = 1, x = -4347.813, y = 2444.371 },
+            { port = "Forgotten Coast", name = "Forgotten Coast", arrive = 120.11, depart = 180.11, map = 1, x = -4347.813, y = 2444.371 },
         },
     },
     [11] = {
-        id = 11, loop = 247.071, unverified = true, nauticus = true, forevertransport = true,
-        nauticusOffset = 17.47,
+        id = 11, loop = 246.63489, unverified = true, nauticus = true, forevertransport = true,
+        clockOffset = 161.679, nauticusOffset = 17.47,
         stops = {
             { port = "Stormwind Harbor", name = "Stormwind Harbor", arrive = 0, depart = 60, map = 0, x = -8654.459, y = 1344.437 },
-            { port = "Auberdine", name = "Auberdine", arrive = 119.787, depart = 179.787, map = 1, x = 6548.279, y = 942.239 },
+            { port = "Auberdine", name = "Auberdine", arrive = 119.351, depart = 179.351, map = 1, x = 6548.279, y = 942.239 },
         },
     },
     [12] = {
-        id = 12, loop = 347, unverified = true, nauticus = false, forevertransport = false,
-        nauticusOffset = 0,
+        id = 12, loop = 346.7597, unverified = true, nauticus = false, forevertransport = false,
+        clockOffset = 241.841, nauticusOffset = 0,
         stops = {
             { port = "Windshapers Dock", name = "Zephras Isle", arrive = 0, depart = 30, map = 2991, x = 1952.103, y = 1017.112 },
-            { port = "Skywatch Plateau", name = "Skywatch Plateau", arrive = 183.682, depart = 243.682, map = 1, x = -802.03, y = 366.523 },
+            { port = "Skywatch Plateau", name = "Skywatch Plateau", arrive = 183.441, depart = 243.441, map = 1, x = -802.03, y = 366.523 },
         },
     },
     [13] = {
-        id = 13, loop = 353, unverified = true, nauticus = false, forevertransport = false,
-        nauticusOffset = 0,
+        id = 13, loop = 358.8131, unverified = true, nauticus = false, forevertransport = false,
+        clockOffset = 252.775, nauticusOffset = 0,
         stops = {
             { port = "High Order Dock", name = "Zephras Isle", arrive = 0, depart = 60, map = 2991, x = 1848.285, y = 569.149 },
-            { port = "Dalaran", name = "Dalaran", arrive = 185.382, depart = 245.382, map = 0, x = 544.8, y = 424.21 },
+            { port = "Dalaran", name = "Dalaran", arrive = 191.195, depart = 251.195, map = 0, x = 544.8, y = 424.21 },
         },
     },
     [14] = {
-        id = 14, loop = 271.035, unverified = true, nauticus = true, forevertransport = true,
-        nauticusOffset = 0,
+        id = 14, loop = 271.0363, unverified = true, nauticus = true, forevertransport = true,
+        clockOffset = 174.384, nauticusOffset = 0,
         stops = {
             { port = "Powderfuse Port", name = "Powderfuse Port", arrive = 0, depart = 60, map = 0, x = -8232.299, y = -5800.788 },
-            { port = "Steamwheedle Port", name = "Steamwheedle Port", arrive = 134.562, depart = 194.562, map = 1, x = -6932.601, y = -4950.778 },
+            { port = "Steamwheedle Port", name = "Steamwheedle Port", arrive = 134.563, depart = 194.563, map = 1, x = -6932.601, y = -4950.778 },
         },
     },
 }

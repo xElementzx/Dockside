@@ -73,8 +73,8 @@ local function rowsFor(port)
                 local best = store:Best(id, now)
                 rows[#rows + 1] = {
                     routeId = id, stopIndex = stopIndex, destination = destination(route, stopIndex),
-                    status = best and ns.Schedule.Status(route, stopIndex, best.start, now, best.loop) or nil,
-                    source = best and best.source, disputed = best and best.disputed or false,
+                    status = ns.Schedule.Status(route, stopIndex, best.start, now, best.loop),
+                    source = best.source, disputed = best.disputed, estimated = best.estimated,
                     unverified = route.unverified, canMark = port == nearPort,
                 }
             end
@@ -127,13 +127,13 @@ local function send(request)
     end
 end
 
-local function askForMissing(rows)
+local function askForSightings(rows)
     if IsInInstance() then return end
     local now = GetTime()
     for _, request in ipairs(ns.Messages.Requests()) do
         local wanted = false
         for _, row in ipairs(rows) do
-            if not row.status and ns.ROUTES[row.routeId][request.flag] then wanted = true end
+            if row.estimated and ns.ROUTES[row.routeId][request.flag] then wanted = true end
         end
         local last = askedAt[request.prefix]
         if wanted and (not last or now - last >= ASK_EVERY) then
@@ -145,11 +145,13 @@ end
 
 local function checkAlerts(rows)
     for _, row in ipairs(rows) do
-        local seconds = row.status and not row.status.docked and row.status.seconds or nil
+        -- On an unconfirmed route the estimate can be too far off for a 30-second warning.
+        local rough = row.estimated and row.unverified
+        local seconds = not rough and not row.status.docked and row.status.seconds or nil
         local key = row.routeId .. ":" .. row.stopIndex
         local before = lastSeconds[key]
         if ns.settings.alert and seconds and before and before > ALERT_AT and seconds <= ALERT_AT then
-            say(row.destination .. " boat arrives in 30 seconds")
+            say(row.destination .. " boat arrives in " .. (row.estimated and "about " or "") .. "30 seconds")
             PlaySound(SOUNDKIT.ALARM_CLOCK_WARNING_3 or 12889)
         end
         lastSeconds[key] = seconds
@@ -160,7 +162,7 @@ local function tick()
     updatePort()
     if nearPort then
         local rows = rowsFor(nearPort)
-        askForMissing(rows)
+        askForSightings(rows)
         checkAlerts(rows)
     end
     refreshWindow()

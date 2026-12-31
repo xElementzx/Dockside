@@ -1,4 +1,4 @@
--- Where each boat's loop starts, from your clicks or from other addons.
+-- Where each boat's loop starts: from your click, else another addon, else the server clock.
 -- `saved` is one realm's part of the saved variables. No game calls.
 local _, ns = ...
 
@@ -25,20 +25,26 @@ local function isFresh(route, observed, now)
     return now - observed <= (route.unverified and UNVERIFIED_HEARD_LIFETIME or HEARD_LIFETIME)
 end
 
+-- The boats jump when the server's counter starts again, so older sightings are useless.
+local function sameCounter(observed, now)
+    return ns.Schedule.CounterStart(observed) == ns.Schedule.CounterStart(now)
+end
+
 function Anchors.New(saved)
     return setmetatable({ saved = saved }, Anchors)
 end
 
-function Anchors:Own(routeId)
+function Anchors:Own(routeId, now)
     local entry = self.saved[routeId]
     local own = type(entry) == "table" and entry.own
-    return isValid(own) and own or nil
+    return isValid(own) and sameCounter(own.observed, now) and own or nil
 end
 
 function Anchors:Heard(routeId, now)
     local entry = self.saved[routeId]
     local heard = type(entry) == "table" and entry.heard
-    if isValid(heard) and ALLOWED_BY[heard.source] and isFresh(ns.ROUTES[routeId], heard.observed, now) then
+    if isValid(heard) and ALLOWED_BY[heard.source] and sameCounter(heard.observed, now)
+        and isFresh(ns.ROUTES[routeId], heard.observed, now) then
         return heard
     end
 end
@@ -75,11 +81,15 @@ end
 function Anchors:Best(routeId, now)
     local route = ns.ROUTES[routeId]
     if not route then return nil end
-    local own, heard = self:Own(routeId), self:Heard(routeId, now)
+    local own, heard = self:Own(routeId, now), self:Heard(routeId, now)
     if own then
         local disputed = heard ~= nil and gap(own.start, heard.start, route.loop) > DISPUTE_SECONDS
         return { start = own.start, loop = route.loop, source = "yours", disputed = disputed }
     elseif heard then
         return { start = heard.start, loop = route.loop, source = heard.source, disputed = false }
     end
+    return {
+        start = ns.Schedule.ClockStart(route, now), loop = route.loop,
+        source = "server clock", disputed = false, estimated = true,
+    }
 end

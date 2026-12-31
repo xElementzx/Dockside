@@ -2,9 +2,12 @@
 
 - Route paths come from World of Warcraft's `TaxiPathNode` table, exported by
   [wago.tools](https://wago.tools). World of Warcraft is owned by Blizzard Entertainment.
+- Azeroth Tripview by Cloverdev (GPL-3.0) found that every boat follows the server's
+  millisecond counter, and measured the loop lengths in `tools/route_config.py`. Dockside
+  uses that finding and those numbers, but none of its code.
 - [NauticusClassic](https://github.com/psynct/NauticusClassic) and
   [NauticusClassicResurrected](https://github.com/sam-k-taylor/NauticusClassicResurrected)
-  measured the loop times we check against and use for routes 7, 12 and 13. Dockside also
+  measured the loop times we check our calculations against. Dockside also
   reads their sync messages, using their number alphabet and checksum. Their licence:
 
     MIT License

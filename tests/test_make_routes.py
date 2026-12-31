@@ -17,14 +17,14 @@ def route(rid):
 
 @pytest.mark.parametrize("rid,loop", [(1, 356.288), (2, 303.467), (3, 335.298), (4, 350.823), (6, 329.316), (8, 317.045)])
 def test_calculated_loop_matches_measured(rid, loop):
-    assert route(rid)["loop"] == pytest.approx(loop, abs=0.003)
+    assert route(rid)["loop"] - route(rid)["correction"] == pytest.approx(loop, abs=0.003)
 
 
 def test_three_stop_loop():
     assert route(5)["loop"] == pytest.approx(486.226, abs=0.03)
 
 
-@pytest.mark.parametrize("rid,loop", [(7, 316.254), (12, 347), (13, 353)])
+@pytest.mark.parametrize("rid,loop", [(6, 329.31492), (7, 316.10283), (11, 246.63489), (12, 346.7597), (13, 358.8131)])
 def test_override_sets_loop(rid, loop):
     assert route(rid)["loop"] == pytest.approx(loop, abs=0.001)
 
@@ -47,14 +47,26 @@ def test_every_stop_waits_60_except_windshapers_dock():
             assert s["depart"] - s["arrive"] == pytest.approx(wait)
 
 
-@pytest.mark.parametrize("rid,arrive", [(12, 182.4), (13, 186.0)])
-def test_zephras_routes_are_near_nauticus_measurements(rid, arrive):
+@pytest.mark.parametrize("rid,arrive", [(12, 183.4), (13, 191.2)])
+def test_zephras_second_stops(rid, arrive):
     assert route(rid)["stops"][1]["arrive"] == pytest.approx(arrive, abs=2)
 
 
-def test_overrides_are_small_corrections():
+def test_loop_corrections_are_small():
     for r in BUILT.values():
-        assert abs(r["correction"]) < 6
+        limit = {11: 0.5, 12: 2}.get(r["id"], 0.005)
+        assert abs(r["correction"]) < limit
+
+
+# When the boat reaches our first stop, counted from the start of its path: 41.9 is from
+# CMaNGOS's transport model; Feathermoon's path starts halfway through its 60 s wait.
+@pytest.mark.parametrize("rid,offset", [(7, 41.9), (8, 317.044 - 30)])
+def test_clock_offset(rid, offset):
+    assert route(rid)["clockOffset"] == pytest.approx(offset, abs=0.3)
+
+
+def test_loops_keep_enough_digits_for_the_server_clock():
+    assert "loop = 316.10283," in make_routes.to_lua(list(BUILT.values()))
 
 
 def test_stops_are_ordered_inside_loop():

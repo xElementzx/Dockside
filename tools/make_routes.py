@@ -67,7 +67,8 @@ def _curve_length(a, b, c, d):
 
 
 def _legs(nodes):
-    """The loop as [[stop node, distance to the next stop], ...]."""
+    """The loop as [[stop node, distance to the next stop], ...], and the
+    distance from the start of the path to the first of those stops."""
     legs, before_first_stop = [], 0.0
     for piece in _split_at_jumps(nodes):
         if len(piece) < 2:
@@ -89,7 +90,7 @@ def _legs(nodes):
                 else:
                     before_first_stop += length
     legs[-1][1] += before_first_stop
-    return legs
+    return legs, before_first_stop
 
 
 def _sail_time(length):
@@ -98,9 +99,20 @@ def _sail_time(length):
     return 2 * math.sqrt(length / ACCEL)
 
 
+def _braking_time(length):
+    """Time to cover the last `length` yards before a stop."""
+    braking = SPEED * SPEED / ACCEL / 2
+    if length >= braking:
+        return (length - braking) / SPEED + SPEED / ACCEL
+    return math.sqrt(2 * length / ACCEL)
+
+
 def build_route(nodes, cfg):
-    legs = _legs(nodes)
+    legs, lead_in = _legs(nodes)
     start = next(i for i, (node, _) in enumerate(legs) if node["index"] == cfg["stops"][0][0][0])
+    # When the boat reaches our first stop, counted from the start of the path.
+    clock_offset = _braking_time(lead_in) + sum(
+        node["wait"] + _sail_time(length) for node, length in legs[:start])
     legs = legs[start:] + legs[:start]
 
     stops, clock = [], 0.0
@@ -118,14 +130,12 @@ def build_route(nodes, cfg):
     if legs:
         raise ValueError(f"route {cfg['id']}: {len(legs)} stops missing from the config")
 
-    change = cfg["loop"] - clock if cfg["loop"] else 0
-    if change:
-        for stop in stops[cfg["adjust_leg"]:]:
-            stop["arrive"] += change
-            stop["depart"] += change
-        clock = cfg["loop"]
+    change = cfg["loop"] - clock
+    for stop in stops[cfg["adjust_leg"]:]:
+        stop["arrive"] += change
+        stop["depart"] += change
     keep = ("id", "unverified", "nauticus", "forevertransport", "nauticusOffset")
-    return dict(loop=clock, stops=stops, correction=change, **{k: cfg[k] for k in keep})
+    return dict(loop=cfg["loop"], stops=stops, correction=change, clockOffset=clock_offset, **{k: cfg[k] for k in keep})
 
 
 def build_all():
@@ -133,8 +143,8 @@ def build_all():
     return [build_route(paths[cfg["path"]], cfg) for cfg in ROUTES]
 
 
-def _number(value):
-    return f"{value:.3f}".rstrip("0").rstrip(".")
+def _number(value, digits=3):
+    return f"{value:.{digits}f}".rstrip("0").rstrip(".")
 
 
 def to_lua(routes):
@@ -144,8 +154,8 @@ def to_lua(routes):
     for r in routes:
         flags = ", ".join(f"{k} = {str(r[k]).lower()}" for k in ("unverified", "nauticus", "forevertransport"))
         lines += [f"    [{r['id']}] = {{",
-                  f"        id = {r['id']}, loop = {_number(r['loop'])}, {flags},",
-                  f"        nauticusOffset = {_number(r['nauticusOffset'])},",
+                  f"        id = {r['id']}, loop = {_number(r['loop'], 5)}, {flags},",
+                  f"        clockOffset = {_number(r['clockOffset'])}, nauticusOffset = {_number(r['nauticusOffset'])},",
                   "        stops = {"]
         for s in r["stops"]:
             lines.append(f"            {{ port = \"{s['port']}\", name = \"{s['name']}\", "
