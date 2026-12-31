@@ -3,7 +3,7 @@ local _, ns = ...
 
 local WIDTH = 290
 local ROW_HEIGHT = 34
-local LINE_HEIGHT = 38 -- added to a row that shows its route line
+local LINE_HEIGHT = 44 -- added to a row that shows its route line
 local ABOVE_BORDER = 600 -- the game's window border sits 500 levels up
 local REFRESH_SECONDS = 0.5
 

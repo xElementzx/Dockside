@@ -230,7 +230,7 @@ def test_slash_away_shows_nearest(game):
     game.go((-3000, -580, 0))
     game.slash()
     port, rows = game.rows()
-    assert port == "Menethil Harbor"
+    assert port == "Nearest dock: Menethil Harbor"
     game.slash()
     assert game.rows()[0] is None
 

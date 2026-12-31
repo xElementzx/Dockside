@@ -208,7 +208,7 @@ def test_one_boat_window_is_tall_enough_for_the_games_corners(env):
     window = env.ns.window
     go(env, -1100, -555, 0)
     assert len(visible_rows(env)) == 1
-    assert window.frame.height == 32 + 72 + 10
+    assert window.frame.height == 32 + 78 + 10
     env.ns.ToggleLine()
     assert window.frame.height == 110
     assert visible_rows(env)[0].frame.point[3] == -32 - 17  # centred in the spare 34
@@ -216,7 +216,7 @@ def test_one_boat_window_is_tall_enough_for_the_games_corners(env):
     assert window.frame.height == 110
     assert [r.frame.point[3] for r in visible_rows(env)] == [-32, -66]
     env.ns.ToggleLine()
-    assert [r.frame.point[3] for r in visible_rows(env)] == [-32, -104]
+    assert [r.frame.point[3] for r in visible_rows(env)] == [-32, -110]
     env.ns.ToggleLine()
     slash(env, "theme minimal")
     go(env, -1100, -555, 0)

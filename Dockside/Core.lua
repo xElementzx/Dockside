@@ -115,7 +115,9 @@ end
 function ns.GetRows()
     if shownRoute then return "On board", rowsOnBoard(shownRoute) end
     if not shownPort then return nil, {} end
-    return shownPort, rowsFor(shownPort)
+    -- /dock away from a dock shows the nearest one. Just after leaving, it's the one you left.
+    local away = shownPort ~= nearPort and shownPort ~= lastPort
+    return (away and "Nearest dock: " or "") .. shownPort, rowsFor(shownPort)
 end
 
 local function refreshWindow()
