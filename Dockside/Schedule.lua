@@ -16,6 +16,12 @@ function Schedule.Status(route, stopIndex, start, now, loop)
     return { docked = false, seconds = loop - sinceArrival }
 end
 
+-- Seconds until the boat next pulls in, a whole loop on if it's there now.
+function Schedule.NextArrival(route, stopIndex, start, now, loop)
+    loop = loop or route.loop
+    return loop - (now - start - route.stops[stopIndex].arrive) % loop
+end
+
 -- Every boat's place on its path is the server's millisecond counter modulo its
 -- loop. The counter is Unix time kept in 32 bits, so it starts again every 49.7 days.
 local COUNTER_SECONDS = 2 ^ 32 / 1000

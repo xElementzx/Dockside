@@ -14,7 +14,7 @@ Built for **WoW Forever**.
 
 ### Countdowns at every dock
 - See when each boat **arrives**, or how long until it **leaves** if it's docked.
-- Missed it? The timer changes to **"back in"** until the boat reaches the other side.
+- **Every port has its own time** above it, so you can see when you'll arrive as well as when the boat gets to you. Your own dock's time is in gold.
 - Covers **12 boat and zeppelin routes**, including the three-stop Menethil Harbor, Southshore and Auberdine boat.
 
 ### Watch your boat sail in

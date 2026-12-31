@@ -114,18 +114,22 @@ function window:Animate()
     local now, clock = ns.Now(), GetTime()
     for _, row in ipairs(self.rows) do
         local data = row.data
-        if data then row.line:Update(ns.ROUTES[data.routeId], data.lineFrom, data.start, now, data.loop, clock) end
+        if data then row.line:Update(ns.ROUTES[data.routeId], data, now, clock) end
     end
 end
 
 -- `row.data` is only set while the row shows its route line.
 local function setLine(row, data)
-    local shown = data ~= nil and data.line and ns.settings.line
+    local shown = data ~= nil and ns.settings.line
     if shown and not row.line then
         row.line = ns.RouteLine.New(row.frame)
-        row.line.frame:SetPoint("TOPLEFT", 0, -28)
+        row.line.frame:SetPoint("TOPLEFT", 0, -16)
     end
     if row.line then row.line.frame:SetShown(shown) end
+    -- The line has the times, so where they came from moves up beside the name.
+    row.time:SetShown(not shown)
+    row.source:ClearAllPoints()
+    row.source:SetPoint("LEFT", shown and row.destination or row.time, "RIGHT", 8, 0)
     row.data = shown and data or nil
     row.height = ROW_HEIGHT + (shown and LINE_HEIGHT or 0)
 end
@@ -142,7 +146,6 @@ local function createRow()
     row.time = row.frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.time:SetPoint("TOPLEFT", 0, -16)
     row.source = row.frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    row.source:SetPoint("LEFT", row.time, "RIGHT", 8, 0)
     return row
 end
 
