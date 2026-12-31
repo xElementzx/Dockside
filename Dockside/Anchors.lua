@@ -61,14 +61,15 @@ function Anchors:SetRide(routeId, start, now)
     entry.own = nil -- a "Docked now" click from before 0.3.0
 end
 
-function Anchors:SetHeard(routeId, start, observed, source, now)
+-- `channel` is the chat channel the message came over.
+function Anchors:SetHeard(routeId, start, observed, source, now, channel)
     local route = ns.ROUTES[routeId]
     if not route or not ALLOWED_BY[source] or not route[ALLOWED_BY[source]] then return false end
     if not isNumber(start) or not isNumber(observed) then return false end
     if observed > now + FUTURE_SLACK or not isFresh(route, observed, now) then return false end
     local current = self:Heard(routeId, now)
     if current and observed <= current.observed then return false end
-    self:Entry(routeId).heard = { start = start, observed = observed, source = source }
+    self:Entry(routeId).heard = { start = start, observed = observed, source = source, channel = channel }
     return true
 end
 
@@ -86,7 +87,7 @@ function Anchors:Best(routeId, now)
         local disputed = heard ~= nil and gap(ride.start, heard.start, route.loop) > DISPUTE_SECONDS
         return { start = ride.start, loop = route.loop, source = "your ride", disputed = disputed }
     elseif heard then
-        return { start = heard.start, loop = route.loop, source = heard.source, disputed = false }
+        return { start = heard.start, loop = route.loop, source = heard.source, channel = heard.channel, disputed = false }
     end
     return {
         start = ns.Schedule.ClockStart(route, now), loop = route.loop,

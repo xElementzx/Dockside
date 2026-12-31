@@ -8,11 +8,22 @@ local LINE_HEIGHT = 44 -- added to a row that shows its route line
 local ABOVE_BORDER = 600 -- the game's window border sits 500 levels up
 local REFRESH_SECONDS = 0.5
 
+-- Who told you a time, from the channel it came over.
+local HEARD_FROM = {
+    GUILD = "Guild", RAID = "Raid", PARTY = "Party", INSTANCE_CHAT = "Party", YELL = "Local", SAY = "Local",
+}
+
+local function sourceTag(row)
+    if row.source == "your ride" then return "[You]" end
+    if row.source == "server clock" then return "[Server]" end
+    return "[" .. (row.channel and HEARD_FROM[row.channel] or "Player") .. "]"
+end
+
 -- Destination, time and source, as shown in a row.
 function ns.RowText(row)
     local time = ((row.unverified or row.estimated) and "~" or "") .. ns.Schedule.Format(row.status.seconds)
     local text = (row.status.docked and "docked, leaves in " or row.left and "back in " or "arrives in ") .. time
-    return row.destination, text, row.source .. (row.disputed and " ?" or "")
+    return row.destination, text, sourceTag(row) .. (row.disputed and " ?" or "")
 end
 
 local frame = CreateFrame("Frame", "DocksideFrame", UIParent)
@@ -126,10 +137,7 @@ local function setLine(row, data)
         row.line.frame:SetPoint("TOPLEFT", 0, -16)
     end
     if row.line then row.line.frame:SetShown(shown) end
-    -- The line has the times, so where they came from moves up beside the name.
-    row.time:SetShown(not shown)
-    row.source:ClearAllPoints()
-    row.source:SetPoint("LEFT", shown and row.destination or row.time, "RIGHT", 8, 0)
+    row.time:SetShown(not shown) -- the line has the times
     row.data = shown and data or nil
     row.height = ROW_HEIGHT + (shown and LINE_HEIGHT or 0)
 end
@@ -146,6 +154,7 @@ local function createRow()
     row.time = row.frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.time:SetPoint("TOPLEFT", 0, -16)
     row.source = row.frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    row.source:SetPoint("TOPRIGHT", 0, -1)
     return row
 end
 
