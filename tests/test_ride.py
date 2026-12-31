@@ -99,14 +99,10 @@ def test_no_wrong_boat_anywhere_on_the_route(addon, rid):
     assert timed > n / 2
 
 
-def test_says_once_per_ride(game):
-    end = cruising(6)[20]
-    ride(game, 6, end, seconds=20)
-    assert game.printed() == ["Dockside: timed the Menethil Harbor - Theramore boat from your ride"]
-    game.go(FAR_AWAY, T0 + 100)
-    game.go(FAR_AWAY, T0 + 101)
-    ride(game, 6, end, start=T0 + 1000)
-    assert len(game.printed()) == 2
+def test_times_a_ride_quietly(game):
+    ride(game, 6, cruising(6)[20], seconds=20)
+    assert saved(game, 6)
+    assert game.printed() == []
 
 
 def test_nothing_on_a_flight_path(game):

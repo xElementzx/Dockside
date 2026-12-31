@@ -139,12 +139,6 @@ function ns.SetRide(routeId, start)
     refreshWindow()
 end
 
-local function routeName(route)
-    local names = {}
-    for i, stop in ipairs(route.stops) do names[i] = stop.name end
-    return table.concat(names, " - ")
-end
-
 -- When a boat carries you, your position shows exactly where it is.
 local function checkRide()
     local x, y, map = position()
@@ -166,10 +160,7 @@ local function checkRide()
     ridingSpeed = speed
     local route = ns.ROUTES[routeId]
     ns.SetRide(routeId, pathStart + route.clockOffset)
-    if ridingRoute ~= routeId then
-        ridingRoute = routeId
-        say("timed the " .. routeName(route) .. " boat from your ride")
-    end
+    ridingRoute = routeId
 end
 
 -- Whether a boat is carrying you between docks.
