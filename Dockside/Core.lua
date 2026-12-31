@@ -7,6 +7,10 @@ local ALERT_AT = 30
 local CLOCK_SETTLE_SECONDS = 2
 local BOAT_SPEED = 15      -- a boat is always faster than this once it's out of dock range
 local OFF_AFTER_TICKS = 5  -- slower than that for this long means you got off
+local ON_DECK = 40          -- yards from the boat's centre
+local CLOCK_ERROR = 2       -- seconds the boat's time can be out
+local PULLING_OUT = 10      -- yards a second; slower, you could be running along the dock
+local MOVING_TOGETHER = 2.5 -- the most yards a second you and the boat can differ by
 local LOST_AFTER = 60      -- seconds without a speed, for loading screens
 local TRACE_LENGTH = 1200
 
@@ -15,6 +19,8 @@ local ride            -- your last few positions
 local ridingRoute     -- the boat this ride has already timed
 local ridingSpeed     -- how fast it was going then
 local aboard = false  -- being carried at boat speed, away from any dock
+local boarded         -- the boat you were seen moving off with, before a ride is timed
+local lastPlace       -- your position at the last check
 local lastFast        -- when you were last carried that fast
 local slowTicks = 0
 local nearPort        -- the port you're standing at
@@ -92,7 +98,9 @@ local function rowsFor(port)
     for id, route in pairs(ns.ROUTES) do
         for stopIndex, stop in ipairs(route.stops) do
             if stop.port == port then
-                rows[#rows + 1] = makeRow(id, stopIndex, destination(route, stopIndex), now)
+                local row = makeRow(id, stopIndex, destination(route, stopIndex), now)
+                row.left = not aboard and ns.Ride.HasLeft(route, stopIndex, row.start, now, row.loop)
+                rows[#rows + 1] = row
             end
         end
     end
@@ -178,6 +186,48 @@ local function updateAboard()
     if gotOff then ridingRoute = nil end
 end
 
+local function apart(x1, y1, x2, y2)
+    return math.sqrt((x1 - x2) ^ 2 + (y1 - y2) ^ 2)
+end
+
+-- Whether you're moving along with this boat, or would be if its time is a little out.
+local function movingWith(route, place)
+    local gap = lastPlace and place.time - lastPlace.time or 0
+    if gap <= 0 or gap > 2.5 or lastPlace.map ~= place.map then return false end
+    local onIt = boarded == route.id
+    if not onIt and apart(place.x, place.y, lastPlace.x, lastPlace.y) / gap < PULLING_OUT then return false end
+
+    local best = store:Best(route.id, place.time)
+    for shift = -CLOCK_ERROR, CLOCK_ERROR, 0.5 do
+        local x, y, map = ns.Ride.Where(route, best.start + shift, place.time, best.loop)
+        local x0, y0, map0 = ns.Ride.Where(route, best.start + shift, lastPlace.time, best.loop)
+        if map == place.map and map0 == map and apart(x, y, place.x, place.y) <= ON_DECK
+            and (onIt or apart(x - x0, y - y0, place.x - lastPlace.x, place.y - lastPlace.y) / gap <= MOVING_TOGETHER) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Finds the boat you're leaving a dock on. Your ride can only be timed once it's faster.
+local function updateBoarded()
+    local x, y, map = position()
+    local place = x and { x = x, y = y, map = map, time = ns.Now() }
+    local port, found = nearPort or lastPort, nil
+    if place and port then
+        for id, route in pairs(ns.ROUTES) do
+            for stopIndex, stop in ipairs(route.stops) do
+                local best = store:Best(id, place.time)
+                if stop.port == port and ns.Ride.HasLeft(route, stopIndex, best.start, place.time, best.loop)
+                    and movingWith(route, place) then
+                    found = id
+                end
+            end
+        end
+    end
+    boarded, lastPlace = found, place
+end
+
 local function updateView()
     local port, wasAboard = nearestPort(DOCK_RANGE), aboard
     local moved = port ~= nearPort
@@ -191,9 +241,13 @@ local function updateView()
     end
     lastPort = port or (aboard and lastPort) or nil
 
+    updateBoarded()
+
     shownPort, shownRoute = nil, nil
     if override == "hide" then return end
-    if nearPort then
+    if boarded then
+        shownRoute = boarded
+    elseif nearPort then
         shownPort = nearPort
     elseif aboard and ridingRoute then
         shownRoute = ridingRoute

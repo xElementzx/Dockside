@@ -11,7 +11,7 @@ local REFRESH_SECONDS = 0.5
 -- Destination, time and source, as shown in a row.
 function ns.RowText(row)
     local time = ((row.unverified or row.estimated) and "~" or "") .. ns.Schedule.Format(row.status.seconds)
-    local text = (row.status.docked and "docked, leaves in " or "arrives in ") .. time
+    local text = (row.status.docked and "docked, leaves in " or row.left and "back in " or "arrives in ") .. time
     return row.destination, text, row.source .. (row.disputed and " ?" or "")
 end
 

@@ -16,8 +16,8 @@ def go(env, *place):
     env.wow.tick()
 
 
-def row_text(env, docked=None, seconds=None, source=None, disputed=False, unverified=False, estimated=False):
-    row = {"destination": "Theramore", "source": source, "disputed": disputed, "unverified": unverified,
+def row_text(env, docked=None, seconds=None, source=None, disputed=False, unverified=False, estimated=False, left=False):
+    row = {"destination": "Theramore", "left": left, "source": source, "disputed": disputed, "unverified": unverified,
            "estimated": estimated, "status": {"docked": docked, "seconds": seconds}}
     return env.ns.RowText(env.table(row))
 
@@ -30,6 +30,8 @@ def row_text(env, docked=None, seconds=None, source=None, disputed=False, unveri
     (dict(docked=False, seconds=134, source="your ride", unverified=True), ("Theramore", "arrives in ~2:14", "your ride")),
     (dict(docked=True, seconds=38, source="ForeverTransport", unverified=True),
      ("Theramore", "docked, leaves in ~0:38", "ForeverTransport")),
+    (dict(docked=False, seconds=412, source="server clock", estimated=True, left=True),
+     ("Theramore", "back in ~6:52", "server clock")),
     (dict(docked=False, seconds=5, source="your ride", disputed=True), ("Theramore", "arrives in 0:05", "your ride ?")),
 ])
 def test_row_text(env, args, expected):

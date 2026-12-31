@@ -38,6 +38,10 @@
 >
 > **Changed in 0.7.2: `/dock` keeps it open.** A window opened with `/dock` stays open until it's
 > closed. A closed window comes back at the next dock.
+>
+> **Changed in 0.8.0: "back in".** After a boat leaves your dock, its time reads "back in" until it
+> teleports to the other side or reaches its next stop. If you're moving with it, faster than
+> anyone can run, the window switches to "On board" without waiting for the ride to be timed.
 
 Status: approved by the author, 2026-12-31. "Dockside" is a working name.
 

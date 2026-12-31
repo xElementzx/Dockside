@@ -50,6 +50,34 @@ local function positionAt(piece, time)
     return piece.x[i] + (piece.x[i + 1] - piece.x[i]) * f, piece.y[i] + (piece.y[i + 1] - piece.y[i]) * f
 end
 
+local function pathTime(route, start, now, loop)
+    return (now - start + route.clockOffset) % (loop or route.loop)
+end
+
+-- The piece of its path the boat is on; it teleports from one to the next.
+local function pieceAt(route, time)
+    local track = ns.TRACKS[route.id]
+    for i = #track, 1, -1 do
+        if time >= track[i].from then return track[i] end
+    end
+end
+
+-- Where the boat is, or nil in the moment it teleports.
+function Ride.Where(route, start, now, loop)
+    local time = pathTime(route, start, now, loop)
+    local piece = pieceAt(route, time)
+    local x, y = positionAt(piece, time)
+    if x then return x, y, piece.map end
+end
+
+-- Whether the boat has left this stop and hasn't teleported or reached the next one yet.
+function Ride.HasLeft(route, stopIndex, start, now, loop)
+    local progress = ns.Schedule.Progress(route, start, now, loop)
+    if progress.docked or progress.from ~= stopIndex then return false end
+    local left = start + route.stops[stopIndex].depart
+    return pieceAt(route, pathTime(route, start, now, loop)) == pieceAt(route, pathTime(route, start, left, loop))
+end
+
 -- Mean distance from the boat if it was at `time` on its path at the last sample.
 local function misfit(piece, samples, time)
     local last, total = samples[#samples], 0

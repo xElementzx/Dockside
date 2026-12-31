@@ -285,3 +285,62 @@ def test_slow_part_of_a_ride_does_not_replace_the_fast_part(game):
         if place:
             game.go((place[0] + 25, place[1], place[2]), T0 + 20 + i)
     assert abs(saved(game, 6).start - fast) < 1.5
+
+
+SOUTHSHORE, AUBERDINE = (-1100, -555, 0), (6406, 823, 1)
+
+
+def left_at(game, place, rid, name, times, start=T0):
+    """The loop times when the row for this boat says it has left, seen from `place`."""
+    out = []
+    for t in times:
+        game.go(place, start + t)
+        if next(r for d, r in game.rows()[1].items() if d.startswith(name)).left:
+            out.append(t)
+    return out
+
+
+@pytest.mark.parametrize("place,rid,name,first,last", [
+    ((-3800, -580, 0), 6, "Theramore", 60, 110),     # crosses to Kalimdor at 110.9
+    (SOUTHSHORE, 5, "Auberdine", 263, 299),          # crosses at 299.1
+    ((-3800, -580, 0), 5, "Southshore", 60, 202),    # same continent: until it reaches Southshore
+    (AUBERDINE, 5, "Menethil", 407, 442)])           # crosses at 442.7
+def test_boat_has_left_until_it_crosses_over(game, place, rid, name, first, last):
+    game.go(place, T0)
+    game.ns.SetRide(rid, T0)
+    seen = left_at(game, place, rid, name, range(0, int(ROUTES[rid]["loop"])))
+    assert seen == list(range(first, last + 1))
+
+
+@pytest.mark.parametrize("rid", ROUTES)
+@pytest.mark.parametrize("error", [0, 1.5, -1.5])
+def test_on_board_soon_after_leaving(addon, rid, error):
+    """Even when the clock is a little out, and before the ride itself is recognised."""
+    route = ROUTES[rid]
+    for stop in route["stops"]:
+        game = Game(addon)
+        titles = {}
+        for t in range(-3, 20):
+            loop_time = stop["depart"] + t
+            where = boat_at(rid, (loop_time + route["clockOffset"]) % route["loop"])
+            if not where:
+                continue
+            if t == -3:
+                game.go(where, T0 + loop_time)
+                game.ns.SetRide(rid, T0 + error)
+            game.go((where[0] + 6, where[1] - 5, where[2]), T0 + loop_time)
+            titles[t] = game.ns.GetRows()[0]
+        assert titles[-3] != "On board"
+        assert all(title == "On board" for t, title in titles.items() if t >= 13), titles
+
+
+@pytest.mark.parametrize("move", [(0, 0), (7, 0), (0, 7), (-7, 0), (0, -7)])
+def test_not_on_board_when_left_on_the_dock(game, move):
+    stop = ROUTES[5]["stops"][1]
+    x, y = stop["x"] + 15, stop["y"] + 10
+    game.go((x, y, 0), T0 + 255)
+    game.ns.SetRide(5, T0)
+    for t in range(256, 285):
+        step = max(0, min(8, t - 262))
+        game.go((x + move[0] * step, y + move[1] * step, 0), T0 + t)
+        assert game.ns.GetRows()[0] == "Southshore", t
