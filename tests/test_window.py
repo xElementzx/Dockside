@@ -434,7 +434,7 @@ def test_times_sit_above_the_ports(env):
     assert (names(line), times(line)) == (["Theramore", "Menethil Harbor"], ["leaves 0:23", "2:09"])
     assert yours(line) == [2]
     frame_update(env, T0 + 300)    # coming back
-    assert (names(line), times(line)) == (["Theramore", "Menethil Harbor"], ["3:12", "0:29"])
+    assert (names(line), times(line)) == (["Theramore", "Menethil Harbor"], ["3:13", "0:29"])
 
 
 def test_times_above_a_circuit(env):

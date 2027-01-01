@@ -53,8 +53,11 @@
 > was at 0 and when it was ridden. A ride is shared on reaching the next dock, and answers go to the
 > channel that asked, after 1-4 seconds, unless someone else answers first, and at most once a
 > minute for each boat. Heard times are never passed on, and nothing is shared in instances.
-> The Dalaran zeppelin's loop is now 358.81589, from a recorded round trip. Tripview's 358.8131 had
+> The Dalaran zeppelin's loop is now 358.816, from a recorded round trip. Tripview's 358.8131 had
 > drifted 26 s early and the calculated 358.8171 11 s late.
+> Rides on six routes (4, 5, 6, 8, 13, 14) each gave a loop within about 0.1 ms of a whole
+> millisecond, so those loops are now whole. Their boats then all run 0.6-1.1 s ahead of the
+> prediction; check whether that stays constant after the counter restarts on 10 January 2027.
 
 Status: approved by the author, 2026-12-31. "Dockside" is a working name.
 

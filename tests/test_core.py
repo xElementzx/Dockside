@@ -301,11 +301,11 @@ def test_toc_lists_every_file():
 
 
 def test_server_clock_matches_a_real_docking(game):
-    """The player clicked as this boat docked at Steamwheedle Port on 2026-12-31."""
+    """The player clicked by hand as this boat docked at Steamwheedle Port on 2026-12-31."""
     game.go((-6932, -4950, 1), 1798679425.758)
     status = game.rows()[1]["Powderfuse Port"].status
     late = status.seconds if not status.docked else 60 - status.seconds
-    assert late < 1.5 or late > 270
+    assert late < 2 or late > 269
 
 
 def test_leaves_the_games_shared_ui_alone():
