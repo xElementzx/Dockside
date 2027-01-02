@@ -1,7 +1,7 @@
-"""Turn Blizzard's TaxiPathNode table into Dockside/Routes.lua and Tracks.lua.
+"""Turn Blizzard's TaxiPathNode and TransportAnimation tables into Dockside/Routes.lua and Tracks.lua.
 
-    python tools/make_routes.py                 rebuild from tools/data/nodes.csv
-    python tools/make_routes.py --fetch BUILD   download that build's nodes first
+    python tools/make_routes.py                 rebuild from tools/data
+    python tools/make_routes.py --fetch BUILD   download that build's data first
 """
 import bisect
 import csv
@@ -11,10 +11,11 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from route_config import ROUTES
+from route_config import ROUTES, TRAM_MAP, TRAMS
 
 ROOT = Path(__file__).resolve().parent.parent
 NODES = Path(__file__).resolve().parent / "data" / "nodes.csv"
+TRAM = NODES.with_name("tram.csv")
 OUTPUT = ROOT / "Dockside" / "Routes.lua"
 TRACKS_OUTPUT = ROOT / "Dockside" / "Tracks.lua"
 
@@ -25,13 +26,17 @@ CURVE_STEPS = 200
 
 
 def fetch(build):
-    url = f"https://wago.tools/db2/TaxiPathNode/csv?build={build}"
+    _download("TaxiPathNode", build, "PathID", {str(r["path"]) for r in ROUTES}, NODES)
+    _download("TransportAnimation", build, "TransportID", {str(t["car"]) for t in TRAMS}, TRAM)
+
+
+def _download(table, build, key, wanted, output):
+    url = f"https://wago.tools/db2/{table}/csv?build={build}"
     request = urllib.request.Request(url, headers={"User-Agent": "route-table-script"})
     with urllib.request.urlopen(request, timeout=60) as response:
         reader = csv.DictReader(io.StringIO(response.read().decode("utf-8")))
-        wanted = {str(r["path"]) for r in ROUTES}
-        rows = [row for row in reader if row["PathID"] in wanted]
-    with NODES.open("w", newline="", encoding="utf-8") as f:
+        rows = [row for row in reader if row[key] in wanted]
+    with output.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, reader.fieldnames)
         writer.writeheader()
         writer.writerows(rows)
@@ -211,9 +216,42 @@ def build_track(nodes, cfg):
     return track
 
 
+def load_tram(car):
+    """The car's (seconds, yards from where it starts), in order."""
+    with TRAM.open(newline="", encoding="utf-8") as f:
+        return sorted((int(row["TimeIndex"]) / 1000, abs(float(row["Pos_1"])))
+                      for row in csv.DictReader(f) if int(row["TransportID"]) == car)
+
+
+def build_tram(cfg):
+    keys = load_tram(cfg["car"])
+    loop, far = keys[-1][0], max(d for _, d in keys)
+    at_far = [t for t, d in keys if d == far]
+    back = next(t for t, d in keys if t > at_far[0] and d == 0)
+    leaves = max(t for t, d in keys if t < at_far[0] and d == 0)
+    # Counted from the moment it's back at its first stop, where it waits past the end of the loop.
+    times = [(0.0, loop - back + leaves), (loop - back + at_far[0], loop - back + at_far[-1])]
+    x, y = cfg["origin"]
+    stops = [dict(station, arrive=arrive, depart=depart, map=TRAM_MAP, x=x, y=y + cfg["direction"] * d)
+             for station, (arrive, depart), d in zip(cfg["stops"], times, (0, far))]
+    return dict(id=cfg["id"], kind="tram", track=cfg["track"], loop=loop, stops=stops, clockOffset=back,
+                unverified=False, nauticus=False, forevertransport=False, nauticusOffset=0, correction=0)
+
+
+def build_tram_track(cfg):
+    keys = load_tram(cfg["car"])
+    x, y = cfg["origin"]
+    points = []
+    for second in range(int(keys[-1][0]) + 1):
+        (t1, d1), (t2, d2) = next((a, b) for a, b in zip(keys, keys[1:]) if a[0] <= second < b[0])
+        points.append((x, y + cfg["direction"] * (d1 + (d2 - d1) * (second - t1) / (t2 - t1))))
+    return [{"map": TRAM_MAP, "from": 0.0, "points": points}]
+
+
 def build_tracks():
     paths = load_nodes()
-    return {cfg["id"]: build_track(paths[cfg["path"]], cfg) for cfg in ROUTES}
+    return {**{cfg["id"]: build_track(paths[cfg["path"]], cfg) for cfg in ROUTES},
+            **{cfg["id"]: build_tram_track(cfg) for cfg in TRAMS}}
 
 
 def tracks_to_lua(tracks):
@@ -234,7 +272,7 @@ def tracks_to_lua(tracks):
 
 def build_all():
     paths = load_nodes()
-    return [build_route(paths[cfg["path"]], cfg) for cfg in ROUTES]
+    return [build_route(paths[cfg["path"]], cfg) for cfg in ROUTES] + [build_tram(cfg) for cfg in TRAMS]
 
 
 def _number(value, digits=3):
@@ -251,10 +289,14 @@ def to_lua(routes):
                   f"        id = {r['id']}, kind = \"{r['kind']}\", loop = {_number(r['loop'], 5)}, {flags},",
                   f"        clockOffset = {_number(r['clockOffset'])}, nauticusOffset = {_number(r['nauticusOffset'])},",
                   "        stops = {"]
+        if "track" in r:
+            lines.insert(-1, f"        track = \"{r['track']}\",")
         for s in r["stops"]:
+            entrance = s.get("entrance")
             lines.append(f"            {{ port = \"{s['port']}\", name = \"{s['name']}\", "
                          f"arrive = {_number(s['arrive'])}, depart = {_number(s['depart'])}, "
-                         f"map = {s['map']}, x = {_number(s['x'])}, y = {_number(s['y'])} }},")
+                         f"map = {s['map']}, x = {_number(s['x'])}, y = {_number(s['y'])}"
+                         + (", entrance = {{ map = {}, x = {}, y = {} }}".format(*entrance) if entrance else "") + " },")
         lines += ["        },", "    },"]
     return "\n".join(lines + ["}", ""])
 
@@ -264,7 +306,7 @@ def main(args):
         fetch(args[1])
     OUTPUT.write_text(to_lua(build_all()), encoding="utf-8", newline="\n")
     TRACKS_OUTPUT.write_text(tracks_to_lua(build_tracks()), encoding="utf-8", newline="\n")
-    print(f"Wrote {len(ROUTES)} routes to {OUTPUT} and {TRACKS_OUTPUT}")
+    print(f"Wrote {len(ROUTES) + len(TRAMS)} routes to {OUTPUT} and {TRACKS_OUTPUT}")
 
 
 if __name__ == "__main__":

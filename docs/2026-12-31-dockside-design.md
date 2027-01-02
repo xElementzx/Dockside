@@ -58,6 +58,15 @@
 > Rides on six routes (4, 5, 6, 8, 13, 14) each gave a loop within about 0.1 ms of a whole
 > millisecond, so those loops are now whole. Their boats then all run 0.6-1.1 s ahead of the
 > prediction; check whether that stays constant after the counter restarts on 10 January 2027.
+>
+> **Changed in 0.11.0: the Deeprun Tram.** Its timetable is in `TransportAnimation`: a 143.333 s
+> loop that starts with the server's counter. Routes 9 and 10 are the near and far tracks, seen
+> from where you walk in, timed by the middle car of three. The window opens within 150 yards of a
+> platform, or 60 of the entrance in the city. The tram keeps one speed, up to 47 yd/s. To ride-match
+> it you must be within 24 yards of its track, as the two are 50 apart. Its times aren't shared,
+> asked for, taken from others or used for the alert. Considered: one row for the next tram only,
+> but its track would swap every 72 seconds. Unchecked in the game: whether addons get your position
+> in the tunnel, and the near and far names.
 
 Status: approved by the author, 2026-12-31. "Dockside" is a working name.
 
@@ -89,7 +98,7 @@ A small window appears when you get near a dock and hides when you leave.
 - Join or send to any chat channel.
 - Put anything on the world map or minimap.
 - Share its own times with other players (possible later). It only listens and asks.
-- Cover the Deeprun Tram, which is stored in a different table (possible later).
+- Cover the Deeprun Tram, which is stored in a different table (added in 0.11.0).
 - Detect rides automatically (possible later; the button comes first).
 
 ## Approaches considered

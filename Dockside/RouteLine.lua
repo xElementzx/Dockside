@@ -8,7 +8,7 @@ RouteLine.__index = RouteLine
 ns.RouteLine = RouteLine
 
 local MEDIA = "Interface\\AddOns\\" .. addonName .. "\\Media\\"
-local ART = { boat = MEDIA .. "Boat", zeppelin = MEDIA .. "Zeppelin" }
+local ART = { boat = MEDIA .. "Boat", zeppelin = MEDIA .. "Zeppelin", tram = MEDIA .. "Tram" }
 local BOAT_SIZE = 24
 local WATER = -38        -- the line's distance from the top
 local FLYING_HEIGHT = 3  -- zeppelins float above the line
@@ -137,15 +137,15 @@ function RouteLine:Update(route, data, now, clock)
     local along = self:SetStops(route, data.lineFrom, progress)
     self:SetTimes(route, data, progress, now)
     local x = along * (self.width - BOAT_SIZE)
-    local flying = route.kind == "zeppelin"
+    local flying, onRails = route.kind == "zeppelin", route.kind == "tram"
 
     if self.route ~= route then
         self.route = route
         self.boat:SetTexture(ART[route.kind])
     end
 
-    -- At the dock it only rocks a little.
-    local sway = progress.docked and 0.4 or 1
+    -- At the dock it only rocks a little. The tram doesn't.
+    local sway = onRails and 0 or progress.docked and 0.4 or 1
     self.boat:SetPoint("BOTTOMLEFT", self.frame, "TOPLEFT", x,
         WATER - 1 + (flying and FLYING_HEIGHT or 0) + math.sin(clock * 2.2) * sway)
     self.boat:SetRotation(math.sin(clock * 1.7) * 0.07 * sway)
@@ -154,7 +154,7 @@ function RouteLine:Update(route, data, now, clock)
     self.sailed:SetShown(along > 0)
     for i, behind in ipairs(WAKE) do
         local fleck = self.wake[i]
-        fleck:SetShown(not progress.docked and not flying and x >= behind)
+        fleck:SetShown(not progress.docked and not flying and not onRails and x >= behind)
         fleck:SetPoint("TOPLEFT", self.frame, "TOPLEFT", x - behind + 2, WATER + 3)
         fleck:SetAlpha((0.55 + 0.45 * math.sin(clock * 5 - i * 1.3)) * (1 - i * 0.2))
     end

@@ -1,7 +1,8 @@
-"""Draw Dockside's boat and zeppelin: python tools/make_art.py (needs Pillow).
+"""Draw Dockside's boat, zeppelin and tram: python tools/make_art.py (needs Pillow).
 
-Both face right, on a 64x64 transparent TGA, the format WoW reads.
+All face right, on a 64x64 transparent TGA, the format WoW reads.
 """
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -12,6 +13,7 @@ SIZE, SCALE = 64, 8
 OUTLINE = (38, 24, 14, 255)
 WOOD, WOOD_LIGHT = (122, 74, 38, 255), (168, 108, 58, 255)
 SAIL, SAIL_SHADE = (240, 228, 200, 255), (208, 190, 154, 255)
+METAL, METAL_DARK, GLOW = (150, 152, 160, 255), (88, 92, 104, 255), (255, 226, 140, 255)
 GOLD, RED = (232, 184, 72, 255), (176, 44, 36, 255)
 
 
@@ -70,7 +72,23 @@ def zeppelin():
     p.save("Zeppelin.tga")
 
 
+def tram():
+    p = Picture()
+    p.shape([(4, 24), (48, 24)] + curve((48, 24), (58, 27), (61, 44)) + [(61, 50), (4, 50)], METAL)   # car
+    p.shape([(2, 19), (50, 19), (53, 25), (2, 25)], WOOD)                                              # roof
+    for x in (9, 21, 33):
+        p.shape([(x, 29), (x + 8, 29), (x + 8, 38), (x, 38)], GLOW, 1.2)
+    p.shape([(45, 29), (50, 29)] + curve((50, 29), (54, 32), (56, 38)) + [(45, 38)], GLOW, 1.2)        # windscreen
+    p.line([(5, 43.5), (60, 43.5)], GOLD, 2)
+    for x in (14, 30, 48):
+        ring = [(x + 6 * math.cos(a / 12 * math.pi), 53 + 6 * math.sin(a / 12 * math.pi)) for a in range(25)]
+        p.shape(ring, METAL_DARK)
+        p.shape([(x + (a - x) * 0.3, 53 + (b - 53) * 0.3) for a, b in ring], GOLD, 0)
+    p.save("Tram.tga")
+
+
 if __name__ == "__main__":
     MEDIA.mkdir(exist_ok=True)
     boat()
     zeppelin()
+    tram()

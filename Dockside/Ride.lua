@@ -9,8 +9,8 @@ ns.Ride = Ride
 local SAMPLES = 6
 local MAX_GAP = 2.5      -- seconds between samples
 local MIN_SPEED = 15     -- yards a second; the fastest mounts do about 14
-local MAX_SPEED = 40     -- faster is a teleport
-local ON_DECK = 40       -- yards from the boat's centre
+local MAX_SPEED = 70     -- faster is a teleport; the tram does 47, and readings can be a quarter high
+local ON_DECK = { boat = 40, zeppelin = 40, tram = 24 } -- yards from its centre; the tracks are 50 apart
 local SAME_PLACE = 5     -- seconds between fits that are really the same one
 local STEP = 0.25
 
@@ -62,6 +62,11 @@ local function pieceAt(route, time)
     end
 end
 
+-- How far from the boat's centre you can be and still be on it.
+function Ride.OnDeck(route)
+    return ON_DECK[route.kind]
+end
+
 -- Where the boat is, or nil in the moment it teleports.
 function Ride.Where(route, start, now, loop)
     local time = pathTime(route, start, now, loop)
@@ -79,13 +84,13 @@ function Ride.HasLeft(route, stopIndex, start, now, loop)
 end
 
 -- Mean distance from the boat if it was at `time` on its path at the last sample.
-local function misfit(piece, samples, time)
+local function misfit(piece, samples, time, onDeck)
     local last, total = samples[#samples], 0
     for i = #samples, 1, -1 do
         local x, y = positionAt(piece, time - (last.time - samples[i].time))
         if not x then return end
         total = total + math.sqrt((x - samples[i].x) ^ 2 + (y - samples[i].y) ^ 2)
-        if total > ON_DECK * #samples then return end
+        if total > onDeck * #samples then return end
     end
     return total / #samples
 end
@@ -99,10 +104,11 @@ function Ride:Match()
     local bestRoute, bestTime, bestMisfit
     local fits = {}
     for routeId, track in pairs(ns.TRACKS) do
+        local onDeck = Ride.OnDeck(ns.ROUTES[routeId])
         for _, piece in ipairs(track) do
             if piece.map == last.map then
                 for time = piece.from, piece.from + #piece.x, STEP do
-                    local off = misfit(piece, samples, time)
+                    local off = misfit(piece, samples, time, onDeck)
                     if off then
                         fits[#fits + 1] = { routeId = routeId, time = time }
                         if not bestMisfit or off < bestMisfit then

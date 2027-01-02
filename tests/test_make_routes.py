@@ -38,10 +38,12 @@ def test_second_stop_arrival(rid, arrive):
     assert route(rid)["stops"][1]["arrive"] == pytest.approx(arrive, abs=0.1)
 
 
-def test_every_stop_waits_60_except_windshapers_dock():
-    assert len(BUILT) == 12
+def test_every_boat_waits_60_except_at_windshapers_dock():
+    assert len(BUILT) == 14
     for r in BUILT.values():
         assert r["stops"][0]["arrive"] == 0
+        if r["kind"] == "tram":
+            continue
         for s in r["stops"]:
             wait = 30 if s["port"] == "Windshapers Dock" else 60
             assert s["depart"] - s["arrive"] == pytest.approx(wait)
@@ -88,8 +90,8 @@ def test_stops_are_ordered_inside_loop():
 
 def test_flags():
     assert [i for i, r in BUILT.items() if r["unverified"]] == [12]
-    assert [i for i, r in BUILT.items() if not r["nauticus"]] == [5, 12, 13]
-    assert [i for i, r in BUILT.items() if not r["forevertransport"]] == [12, 13]
+    assert sorted(i for i, r in BUILT.items() if not r["nauticus"]) == [5, 9, 10, 12, 13]
+    assert sorted(i for i, r in BUILT.items() if not r["forevertransport"]) == [9, 10, 12, 13]
     assert route(11)["nauticusOffset"] == 17.47
 
 
