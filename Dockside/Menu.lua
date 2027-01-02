@@ -3,7 +3,7 @@
 -- setting a target marker, blocked.
 local _, ns = ...
 
-local Menu = { items = {} }
+local Menu = { items = {}, backs = {} }
 ns.Menu = Menu
 
 local WIDTH = 190
@@ -18,36 +18,63 @@ local function addItem(y, label, isTicked, onClick, closes)
 
     local highlight = button:CreateTexture(nil, "HIGHLIGHT")
     highlight:SetAllPoints()
-    highlight:SetColorTexture(1, 0.82, 0, 0.15)
     local mark = button:CreateTexture(nil, "ARTWORK")
     mark:SetSize(16, 16)
     mark:SetPoint("LEFT")
     mark:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-    local text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local text = button:CreateFontString(nil, "OVERLAY")
     text:SetPoint("LEFT", 20, 0)
+    text:SetFontObject(ns.Themes.look.fonts.time) -- a text needs a font before it has words
     text:SetText(label)
 
     button:SetScript("OnClick", function()
         onClick()
         if closes then Menu.frame:Hide() else Menu:Refresh() end
     end)
-    Menu.items[#Menu.items + 1] = { button = button, mark = mark, text = text, isTicked = isTicked }
+    Menu.items[#Menu.items + 1] = { button = button, mark = mark, text = text, highlight = highlight, isTicked = isTicked }
 end
 
-local function build(parent)
-    local frame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    Menu.frame = frame
-    frame:SetFrameStrata("DIALOG")
-    frame:SetClampedToScreen(true)
-    frame:EnableMouse(true)
-    frame:SetBackdrop({
+local function plainPanel(parent)
+    local back = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    back:SetBackdrop({
         bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
         tile = true, tileSize = 16, edgeSize = 16,
         insets = { left = 4, right = 4, top = 4, bottom = 4 },
     })
-    frame:SetBackdropColor(0.05, 0.05, 0.08, 0.95)
-    frame:SetBackdropBorderColor(0.6, 0.6, 0.6, 1)
+    back:SetBackdropColor(0.05, 0.05, 0.08, 0.95)
+    back:SetBackdropBorderColor(0.6, 0.6, 0.6, 1)
+    return back
+end
+
+-- A theme can have its own panel for the menu, made the first time it's used.
+local function applyLook()
+    local theme, look = ns.Themes.Find(ns.settings.theme), ns.Themes.look
+    local name = theme.panel and ns.settings.theme or "plain"
+    if not Menu.backs[name] then
+        local back = (theme.panel or plainPanel)(Menu.frame)
+        back:SetAllPoints(Menu.frame)
+        back:SetFrameLevel(Menu.frame:GetFrameLevel()) -- under the buttons
+        back:EnableMouse(false)
+        Menu.backs[name] = back
+    end
+    for other, back in pairs(Menu.backs) do back:SetShown(other == name) end
+
+    local r, g, b = unpack(look.accent)
+    for _, item in ipairs(Menu.items) do
+        item.text:SetFontObject(look.fonts.time)
+        item.highlight:SetColorTexture(r, g, b, 0.15)
+        item.mark:SetDesaturated(look.tintMarks == true)
+        if look.tintMarks then item.mark:SetVertexColor(r, g, b) else item.mark:SetVertexColor(1, 1, 1) end
+    end
+end
+
+local function build(parent)
+    local frame = CreateFrame("Frame", nil, parent)
+    Menu.frame = frame
+    frame:SetFrameStrata("DIALOG")
+    frame:SetClampedToScreen(true)
+    frame:EnableMouse(true)
 
     local y = -PADDING
     for _, name in ipairs(ns.Themes.order) do
@@ -70,6 +97,7 @@ local function build(parent)
 end
 
 function Menu:Refresh()
+    applyLook()
     for _, item in ipairs(self.items) do item.mark:SetShown(item.isTicked()) end
 end
 

@@ -96,6 +96,15 @@ function window:ApplyTheme()
     end
 end
 
+-- The theme's text styles, after the theme or something in it changed.
+function window:ApplyLook()
+    local look = ns.Themes.LookOf(self.theme)
+    if ns.Themes.look == look then return end
+    ns.Themes.look = look
+    title:SetFontObject(look.fonts.title)
+    for _, row in ipairs(self.rows) do row:ApplyLook() end
+end
+
 -- Sizes the window, centring the rows when the theme needs it taller than they do.
 function window:Layout(rowCount)
     local theme = self.theme
@@ -107,7 +116,13 @@ function window:Layout(rowCount)
     end
     local width = windowWidth - 2 * theme.side
     local spare = math.max(0, theme.minHeight - needed)
-    frame:SetSize(windowWidth, needed + spare)
+    local height = needed + spare
+    frame:SetSize(windowWidth, height)
+    local chrome = self.chromes[ns.settings.theme]
+    if theme.resized and (chrome.width ~= windowWidth or chrome.height ~= height) then
+        chrome.width, chrome.height = windowWidth, height
+        theme.resized(chrome.frame)
+    end
 
     local y = -theme.top - spare / 2
     for i = 1, rowCount do
@@ -149,12 +164,19 @@ end)
 local function createRow()
     local row = { frame = CreateFrame("Frame", nil, content) }
 
-    row.destination = row.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    row.destination = row.frame:CreateFontString(nil, "OVERLAY")
     row.destination:SetPoint("TOPLEFT")
-    row.time = row.frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.time = row.frame:CreateFontString(nil, "OVERLAY")
     row.time:SetPoint("TOPLEFT", 0, -16)
-    row.source = row.frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    row.source = row.frame:CreateFontString(nil, "OVERLAY")
     row.source:SetPoint("TOPRIGHT", 0, -1)
+    function row:ApplyLook()
+        local fonts = ns.Themes.look.fonts
+        self.destination:SetFontObject(fonts.name)
+        self.time:SetFontObject(fonts.own)
+        self.source:SetFontObject(fonts.quiet)
+    end
+    row:ApplyLook()
     return row
 end
 
@@ -166,6 +188,7 @@ function window:Refresh()
     end
     place()
     self:ApplyTheme()
+    self:ApplyLook()
     title:SetText(port)
     for i, data in ipairs(rows) do
         local row = self.rows[i] or createRow()

@@ -27,6 +27,9 @@ server clock or your own ride, are never shared, and don't set off the alert.
 Drag the window to move it. Its **X** hides it until the next dock. Right-click it to pick a
 theme, or to turn the route line, the alert or sharing on or off.
 
+If you use [DaylightUI](https://www.curseforge.com/wow/addons/daylightui), Dockside switches to a
+**Daylight** theme by itself, with your Daylight font, accent colour and panels. You can still pick another theme.
+
 It works as soon as you log in. Every boat follows the server's clock, so Dockside can
 predict them all. Predictions start with `~` and are usually within a few seconds, or
 possibly about 25 on the Zephras Isle to Skywatch Plateau zeppelin, which hasn't been checked yet.
@@ -52,7 +55,7 @@ and when, and never passes on times it got from others. Right-click the window a
 | Command | What it does |
 |---|---|
 | `/dock` | show or hide the window; away from a dock it shows the nearest one. Opened this way, it stays open until you close it. Closed, it comes back at the next dock |
-| `/dock theme minimal` | change the look: `forever`, `classic`, `tooltip` or `minimal` |
+| `/dock theme minimal` | change the look: `forever`, `classic`, `tooltip` or `minimal`, and `daylight` if you have DaylightUI |
 | `/dock alert` | turn the 30-second arrival alert on or off |
 | `/dock debug` | print sightings received from other players, and record your positions for fixing ride problems |
 

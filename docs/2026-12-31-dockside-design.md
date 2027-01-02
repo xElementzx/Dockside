@@ -67,6 +67,12 @@
 > asked for, taken from others or used for the alert. Considered: one row for the next tram only,
 > but its track would swap every 72 seconds. A ride on the far track on 2027-01-02
 > was timed 0.7 s from the prediction. The near and far names come from the map data.
+>
+> **Changed in 0.12.0: DaylightUI.** `Daylight.lua` adds a fifth theme, only when DaylightUI is
+> loaded, using its public API (major version 1) for the panel, font, colours and close button. It
+> takes over the first time DaylightUI is seen; after that your own pick stays. Without DaylightUI
+> the earlier theme comes back. Themes can now carry their own text styles and accent (`look`).
+> It copies nothing from DaylightUI, whose licence doesn't allow that.
 
 Status: approved by the author, 2026-12-31. "Dockside" is a working name.
 

@@ -39,9 +39,15 @@ C_ChatInfo = {
 local methods = {}
 function methods:SetScript(name, fn) self.scripts[name] = fn end
 function methods:SetFontObject(font) self.font = font end
+function methods:SetColorTexture(...) self.color = { ... } end
+function methods:SetFont(file, size, flags) self.file, self.size, self.flags = file, size, flags end
+function methods:SetTextColor(...) self.color = { ... } end
 function methods:SetSize(w, h) self.width, self.height = w, h end
 function methods:SetTexture(path) self.texture = path end
-function methods:SetText(text) self.text = text end
+function methods:SetText(text)
+    if self.kind == "FontString" and not self.font then error("Font not set") end
+    self.text = text
+end
 function methods:Show() self.shown = true end
 function methods:Hide() self.shown = false end
 function methods:SetShown(shown) self.shown = shown and true or false end
@@ -52,7 +58,11 @@ function methods:GetPoint() return "CENTER", nil, "CENTER", 12, 34 end
 function methods:GetEffectiveScale() return 2 end
 function methods:IsMouseOver() return wow.mouseOver end
 function methods:GetFrameLevel() return 1 end
-function methods:CreateFontString() return CreateFrame("FontString") end
+function methods:CreateFontString(_, _, font)
+    local text = CreateFrame("FontString")
+    text.font = font
+    return text
+end
 function methods:CreateTexture() return CreateFrame("Texture") end
 
 local function anyMethod() end
@@ -67,6 +77,7 @@ function CreateFrame(kind, name, parent, template)
     table.insert(wow.frames, frame)
     return frame
 end
+function CreateFont() return CreateFrame("Font") end
 UIParent = CreateFrame("Frame")
 GameTooltip = CreateFrame("GameTooltip")
 
