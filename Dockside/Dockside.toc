@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Dockside
 ## Notes: Boat, zeppelin and Deeprun Tram countdowns when you're at a dock or station.
-## Version: 0.12.0-beta1
+## Version: 0.12.0
 ## Author: xElementzx
 ## X-License: GPL-3.0-or-later
 ## OptionalDeps: DaylightUI
