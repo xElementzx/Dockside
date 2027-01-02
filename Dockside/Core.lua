@@ -445,7 +445,7 @@ local function login(frame)
     if type(ns.settings.alert) ~= "boolean" then ns.settings.alert = true end
     if type(ns.settings.line) ~= "boolean" then ns.settings.line = true end
     if type(ns.settings.share) ~= "boolean" then ns.settings.share = true end
-    if ns.Themes and not ns.Themes.Find(ns.settings.theme) then ns.settings.theme = ns.Themes.default end
+    if ns.Themes then ns.Themes.Choose(ns.settings) end
     store = ns.Anchors.New(subtable(subtable(DocksideDB, "realms"), GetRealmName()))
 
     ride, sharing = ns.Ride.New(), ns.Share.New()

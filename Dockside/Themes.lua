@@ -5,6 +5,16 @@ local _, ns = ...
 local Themes = { order = { "forever", "classic", "tooltip", "minimal" }, default = "forever" }
 ns.Themes = Themes
 
+-- The text styles and the colour that stands out, for themes without their own.
+local GAME_LOOK = {
+    fonts = {
+        title = "GameFontNormal", name = "GameFontHighlight", own = "GameFontNormalSmall",
+        time = "GameFontHighlightSmall", quiet = "GameFontDisableSmall",
+    },
+    accent = { 1, 0.82, 0 },
+}
+Themes.look = GAME_LOOK -- the one in use
+
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
 local function backdrop(parent, settings, color, edgeColor)
@@ -92,4 +102,20 @@ function Themes.Find(name)
     for _, known in ipairs(Themes.order) do
         if name == known then return Themes[known] end
     end
+end
+
+function Themes.LookOf(theme) return theme.look or GAME_LOOK end
+
+-- Checks the saved theme. The first time DaylightUI is there, its theme takes over. If
+-- DaylightUI goes away the old theme comes back, until DaylightUI does.
+function Themes.Choose(settings)
+    if Themes.daylight and not settings.daylightSeen then
+        settings.daylightSeen = true
+        settings.themeBefore = settings.theme
+        settings.theme = "daylight"
+    elseif not Themes.daylight and settings.theme == "daylight" then
+        settings.daylightSeen = nil
+        settings.theme = settings.themeBefore
+    end
+    if not Themes.Find(settings.theme) then settings.theme = Themes.default end
 end

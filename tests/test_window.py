@@ -1,6 +1,6 @@
 import pytest
 
-FILES = ["Routes.lua", "Tracks.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Share.lua", "Ride.lua", "Core.lua", "Themes.lua", "RouteLine.lua", "Menu.lua", "Window.lua"]
+FILES = ["Routes.lua", "Tracks.lua", "Schedule.lua", "Anchors.lua", "Messages.lua", "Share.lua", "Ride.lua", "Core.lua", "Themes.lua", "Daylight.lua", "RouteLine.lua", "Menu.lua", "Window.lua"]
 
 
 @pytest.fixture

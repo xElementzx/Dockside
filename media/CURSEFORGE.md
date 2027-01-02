@@ -32,6 +32,7 @@ Built for **WoW Forever**.
 - Appears when you reach a dock, **stays open while you're on board**, and closes when you walk away.
 - An optional **30-second alert** before a boat or zeppelin arrives.
 - Four looks: **WoW: Forever, Classic, Tooltip and Minimal**.
+- **Matches DaylightUI** automatically if you have it, with your font, accent colour and panels.
 - Never joins a chat channel or changes your channel order.
 
 ---
@@ -43,7 +44,7 @@ Drag the window to move it. Right-click it for themes, the route line, the alert
 | Command | What it does |
 |---|---|
 | `/dock` | Show or hide the window. Opened this way, it stays open until you close it |
-| `/dock theme minimal` | Change the look: `forever`, `classic`, `tooltip` or `minimal` |
+| `/dock theme minimal` | Change the look: `forever`, `classic`, `tooltip` or `minimal`, and `daylight` if you have DaylightUI |
 | `/dock alert` | Turn the 30-second alert on or off |
 
 ---

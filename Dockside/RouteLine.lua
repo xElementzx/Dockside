@@ -40,16 +40,28 @@ function RouteLine.New(parent)
     return self
 end
 
+-- The line and dock marks in the theme's own colour.
+function RouteLine:ApplyLook(look)
+    self.look = look
+    local r, g, b = unpack(look.accent)
+    self.sailed:SetColorTexture(r, g, b, 0.8)
+    for _, dock in ipairs(self.docks) do dock:SetColorTexture(r, g, b, 1) end
+end
+
 -- The dock mark and name at each stop.
 function RouteLine:PlaceStops(count)
     for i = 1, math.max(count, #self.docks) do
         if not self.docks[i] then
             local dock = self.frame:CreateTexture(nil, "ARTWORK")
-            dock:SetColorTexture(1, 0.82, 0, 1)
+            local accent = ns.Themes.look.accent
+            dock:SetColorTexture(accent[1], accent[2], accent[3], 1)
             dock:SetSize(DOCK_WIDTH, 6)
             self.docks[i] = dock
-            self.names[i] = self.frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-            self.times[i] = self.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            self.names[i] = self.frame:CreateFontString(nil, "OVERLAY")
+            self.times[i] = self.frame:CreateFontString(nil, "OVERLAY")
+            -- A text needs a font before it has words.
+            self.names[i]:SetFontObject(ns.Themes.look.fonts.quiet)
+            self.times[i]:SetFontObject(ns.Themes.look.fonts.time)
         end
         local dock, name, time = self.docks[i], self.names[i], self.times[i]
         dock:SetShown(i <= count)
@@ -87,7 +99,7 @@ function RouteLine:SetStops(route, first, progress)
         if self.placedFor ~= 2 or self.placedWidth ~= self.width then self:PlaceStops(2) end
         for i, stopIndex in ipairs({ progress.from, progress.to }) do
             self.names[i]:SetText(stops[stopIndex].name)
-            self.names[i]:SetFontObject("GameFontDisableSmall")
+            self.names[i]:SetFontObject(ns.Themes.look.fonts.quiet)
         end
         return progress.fraction
     end
@@ -99,13 +111,13 @@ function RouteLine:SetStops(route, first, progress)
     for i = 1, count do
         -- Four names only fit without the "Harbor".
         self.names[i]:SetText((stops[(first + i - 2) % #stops + 1].name:gsub(" Harbor$", "")))
-        self.names[i]:SetFontObject(i == lit and "GameFontHighlightSmall" or "GameFontDisableSmall")
+        self.names[i]:SetFontObject(i == lit and ns.Themes.look.fonts.time or ns.Themes.look.fonts.quiet)
     end
     return (done + progress.fraction) / #stops
 end
 
 -- Writes above each port when the boat next gets there, or leaves if it's there now.
--- Your own dock's time is gold.
+-- Your own dock's time stands out, in gold unless the theme has its own colour.
 function RouteLine:SetTimes(route, data, progress, now)
     local circuit = #route.stops > 2
     local prefix = (data.unverified or data.estimated) and "~" or ""
@@ -126,13 +138,14 @@ function RouteLine:SetTimes(route, data, progress, now)
             text = prefix .. ns.Schedule.Format(ns.Schedule.NextArrival(route, stopIndex, data.start, now, data.loop))
         end
         self.times[i]:SetText(text)
-        self.times[i]:SetFontObject(stopIndex == data.stopIndex and "GameFontNormalSmall" or "GameFontHighlightSmall")
+        self.times[i]:SetFontObject(stopIndex == data.stopIndex and ns.Themes.look.fonts.own or ns.Themes.look.fonts.time)
     end
 end
 
 -- Moves everything to where the boat in this row is at `now`. A circuit starts at
 -- the row's `lineFrom` stop. `clock` only drives the bobbing.
 function RouteLine:Update(route, data, now, clock)
+    if self.look ~= ns.Themes.look then self:ApplyLook(ns.Themes.look) end
     local progress = ns.Schedule.Progress(route, data.start, now, data.loop)
     local along = self:SetStops(route, data.lineFrom, progress)
     self:SetTimes(route, data, progress, now)
