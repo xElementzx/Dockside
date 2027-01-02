@@ -40,7 +40,8 @@ def test_track_agrees_with_the_timetable(rid):
     route = ROUTES[rid]
     for stop in route["stops"]:
         t = (route["clockOffset"] + stop["arrive"]) % route["loop"]
-        x, y, where = boat_at(rid, t - 1)  # nearly stopped
+        # A boat is nearly stopped a second before. The tram stops dead.
+        x, y, where = boat_at(rid, (t + 1 if route["kind"] == "tram" else t - 1) % route["loop"])
         assert where == stop["map"]
         assert math.dist((x, y), (stop["x"], stop["y"])) < 2
 
@@ -48,7 +49,7 @@ def test_track_agrees_with_the_timetable(rid):
 @pytest.mark.parametrize("rid", ROUTES)
 def test_track_never_exceeds_top_speed(rid):
     for piece in TRACKS[rid]:
-        assert all(math.dist(a, b) < 30.5 for a, b in zip(piece["points"], piece["points"][1:]))
+        assert all(math.dist(a, b) < (47.5 if ROUTES[rid]["kind"] == "tram" else 30.5) for a, b in zip(piece["points"], piece["points"][1:]))
 
 
 @pytest.fixture

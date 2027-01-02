@@ -15,6 +15,7 @@ Built for **WoW Forever**.
 ### Countdowns at every dock
 - See when each boat **arrives**, or how long until it **leaves** if it's docked.
 - **Every port has its own time** above it, so you can see when you'll arrive as well as when the boat gets to you. Your own dock's time is in gold.
+- Covers the **Deeprun Tram**, showing which track the next one leaves from.
 - Covers **12 boat and zeppelin routes**, including the three-stop Menethil Harbor, Southshore and Auberdine boat.
 
 ### Watch your boat sail in
@@ -29,7 +30,7 @@ Built for **WoW Forever**.
 
 ### Stays out of the way
 - Appears when you reach a dock, **stays open while you're on board**, and closes when you walk away.
-- An optional **30-second alert** before a boat arrives.
+- An optional **30-second alert** before a boat or zeppelin arrives.
 - Four looks: **WoW: Forever, Classic, Tooltip and Minimal**.
 - Never joins a chat channel or changes your channel order.
 

@@ -2,7 +2,7 @@
 
 # Dockside
 
-Boat and zeppelin countdowns for World of Warcraft: Forever. Walk up to a dock and a
+Boat, zeppelin and Deeprun Tram countdowns for World of Warcraft: Forever. Walk up to a dock and a
 small window shows when each boat arrives or leaves.
 
 ## Install
@@ -19,6 +19,10 @@ Under each boat's time, a little ship sails along a line from where it left to w
 going, showing roughly where it is now. Above each port is
 when the boat next gets there, with your own dock's time in gold. The three-stop boat (Menethil Harbor, Southshore,
 Auberdine) shows its whole circuit, with the stop it's at or heading for lit up.
+
+In the Deeprun Tram's stations, and by the way down to them in Ironforge and Stormwind, it shows
+both tracks. The **near track** is the one closest to where you walk in. Tram times come from the
+server clock or your own ride, are never shared, and don't set off the alert.
 
 Drag the window to move it. Its **X** hides it until the next dock. Right-click it to pick a
 theme, or to turn the route line, the alert or sharing on or off.

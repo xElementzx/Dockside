@@ -22,6 +22,17 @@ def _stop(nodes, port, name=None, wait=None):
     return (nodes if isinstance(nodes, tuple) else (nodes,), port, name or port, wait)
 
 
+# The two Deeprun Tram trains. `car` is the middle one of three; `origin` is where it starts,
+# from the CMaNGOS classic database by way of Azeroth Tripview (see CREDITS.md). Each starts its
+# loop with the server's counter. Its first stop is the station it starts from.
+TRAM_MAP = 369
+IRONFORGE = dict(port="Ironforge Station", name="Ironforge", entrance=(0, -4840.26, -1330.46))
+STORMWIND = dict(port="Stormwind Station", name="Stormwind", entrance=(0, -8346.46, 514.03))
+TRAMS = [
+    dict(id=9, car=176082, track="near track", origin=(4.5, 8.4), direction=1, stops=(IRONFORGE, STORMWIND)),
+    dict(id=10, car=176081, track="far track", origin=(-45.4, 2492.8), direction=-1, stops=(STORMWIND, IRONFORGE)),
+]
+
 ROUTES = [
     _route(1, 302, 356.28720, [_stop(7, "Orgrimmar"), _stop(28, "Undercity")], kind="zeppelin"),
     _route(2, 285, 303.46620, [_stop(20, "Orgrimmar"), _stop(4, "Grom'gol")], kind="zeppelin"),

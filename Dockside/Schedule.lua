@@ -37,8 +37,10 @@ end
 -- Top speed 30 yards a second, reached and lost at 1 yard a second each second.
 local TOP_SPEED = 30
 
--- How much of a crossing lasting `total` seconds is done after `gone` seconds.
-local function sailed(gone, total)
+-- How much of a crossing lasting `total` seconds is done after `gone` seconds. The tram
+-- runs at one speed.
+local function sailed(route, gone, total)
+    if route.kind == "tram" then return gone / total end
     local ramp = math.min(TOP_SPEED, total / 2)
     local length = ramp * (total - ramp)
     if gone < ramp then return gone * gone / 2 / length end
@@ -60,7 +62,7 @@ function Schedule.Progress(route, start, now, loop)
         if time >= stop.depart and time < arrive then
             return {
                 from = i, to = nextIndex, docked = false,
-                fraction = sailed(time - stop.depart, arrive - stop.depart),
+                fraction = sailed(route, time - stop.depart, arrive - stop.depart),
             }
         end
     end

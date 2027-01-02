@@ -100,4 +100,22 @@ ns.ROUTES = {
             { port = "Steamwheedle Port", name = "Steamwheedle Port", arrive = 134.561, depart = 194.561, map = 1, x = -6932.601, y = -4950.778 },
         },
     },
+    [9] = {
+        id = 9, kind = "tram", loop = 143.333, unverified = false, nauticus = false, forevertransport = false,
+        clockOffset = 129.8, nauticusOffset = 0,
+        track = "near track",
+        stops = {
+            { port = "Ironforge Station", name = "Ironforge", arrive = 0, depart = 13.966, map = 369, x = 4.5, y = 8.4, entrance = { map = 0, x = -4840.26, y = -1330.46 } },
+            { port = "Stormwind Station", name = "Stormwind", arrive = 72.6, depart = 84.7, map = 369, x = 4.5, y = 2491.4, entrance = { map = 0, x = -8346.46, y = 514.03 } },
+        },
+    },
+    [10] = {
+        id = 10, kind = "tram", loop = 143.333, unverified = false, nauticus = false, forevertransport = false,
+        clockOffset = 129.8, nauticusOffset = 0,
+        track = "far track",
+        stops = {
+            { port = "Stormwind Station", name = "Stormwind", arrive = 0, depart = 13.966, map = 369, x = -45.4, y = 2492.8, entrance = { map = 0, x = -8346.46, y = 514.03 } },
+            { port = "Ironforge Station", name = "Ironforge", arrive = 72.6, depart = 84.7, map = 369, x = -45.4, y = 10.5, entrance = { map = 0, x = -4840.26, y = -1330.46 } },
+        },
+    },
 }

@@ -127,7 +127,7 @@ function Messages.Wanted(prefix, text)
     if prefix ~= DOCKSIDE or type(text) ~= "string" or #text > MAX_LENGTH then return routeIds end
     for id in (text:match("^Q1 (.+)$") or ""):gmatch("[^,]+") do
         id = decimal(id)
-        if id and ns.ROUTES[id] and not seen[id] then
+        if id and ns.ROUTES[id] and ns.ROUTES[id].kind ~= "tram" and not seen[id] then
             seen[id] = true
             routeIds[#routeIds + 1] = id
         end

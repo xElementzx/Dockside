@@ -66,7 +66,7 @@ end
 function Anchors:SetHeard(routeId, start, observed, source, now, channel)
     local route = ns.ROUTES[routeId]
     local allowed = ALLOWED_BY[source]
-    if not route or not allowed or not (allowed == true or route[allowed]) then return false end
+    if not route or route.kind == "tram" or not allowed or not (allowed == true or route[allowed]) then return false end
     if not isNumber(start) or not isNumber(observed) then return false end
     if observed > now + FUTURE_SLACK or not isFresh(route, observed, now) then return false end
     local current = self:Heard(routeId, now)

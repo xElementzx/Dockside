@@ -2,12 +2,12 @@
 local _, ns = ...
 
 local DOCK_RANGE = 150 -- yards
+local ENTRANCE_RANGE = 60 -- from the way down to the tram
 local ASK_EVERY = 180
 local ALERT_AT = 30
 local CLOCK_SETTLE_SECONDS = 2
 local BOAT_SPEED = 15      -- a boat is always faster than this once it's out of dock range
 local OFF_AFTER_TICKS = 5  -- slower than that for this long means you got off
-local ON_DECK = 40          -- yards from the boat's centre
 local CLOCK_ERROR = 2       -- seconds the boat's time can be out
 local PULLING_OUT = 10      -- yards a second; slower, you could be running along the dock
 local MOVING_TOGETHER = 2.5 -- the most yards a second you and the boat can differ by
@@ -67,12 +67,16 @@ end
 local function nearestPort(range)
     local x, y, map = position()
     if not x then return end
-    local port, best = nil, range and range * range or math.huge
+    local port, best = nil, math.huge
+    local function consider(place, stop, limit)
+        if place.map ~= map then return end
+        local distance = math.sqrt((place.x - x) ^ 2 + (place.y - y) ^ 2)
+        if distance < best and (not range or distance <= limit) then port, best = stop.port, distance end
+    end
     for _, route in pairs(ns.ROUTES) do
         for _, stop in ipairs(route.stops) do
-            local dx, dy = stop.x - x, stop.y - y
-            local distance = dx * dx + dy * dy
-            if stop.map == map and distance <= best then port, best = stop.port, distance end
+            consider(stop, stop, range)
+            if stop.entrance then consider(stop.entrance, stop, ENTRANCE_RANGE) end
         end
     end
     return port
@@ -84,7 +88,7 @@ local function destination(route, stopIndex)
     for i = 1, #route.stops - 1 do
         names[i] = ns.Schedule.NextStop(route, stopIndex + i - 1).name
     end
-    return table.concat(names, ", ")
+    return table.concat(names, ", ") .. (route.track and " (" .. route.track .. ")" or "")
 end
 
 local function makeRow(id, stopIndex, name, now)
@@ -108,7 +112,10 @@ local function rowsFor(port)
             end
         end
     end
-    table.sort(rows, function(a, b) return a.destination < b.destination end)
+    table.sort(rows, function(a, b)
+        if ns.ROUTES[a.routeId].track and ns.ROUTES[b.routeId].track then return a.routeId < b.routeId end
+        return a.destination < b.destination
+    end)
     return rows
 end
 
@@ -130,7 +137,9 @@ function ns.GetRows()
     if not shownPort then return nil, {} end
     -- /dock away from a dock shows the nearest one. Just after leaving, it's the one you left.
     local away = shownPort ~= nearPort and shownPort ~= lastPort
-    return (away and "Nearest dock: " or "") .. shownPort, rowsFor(shownPort)
+    local rows = rowsFor(shownPort)
+    local nearest = ns.ROUTES[rows[1].routeId].kind == "tram" and "Nearest station: " or "Nearest dock: "
+    return (away and nearest or "") .. shownPort, rows
 end
 
 local function refreshWindow()
@@ -164,7 +173,7 @@ local function checkRide()
     ridingSpeed = speed
     local route = ns.ROUTES[routeId]
     ns.SetRide(routeId, pathStart + route.clockOffset)
-    justRode = routeId
+    if route.kind ~= "tram" then justRode = routeId end
     ridingRoute = routeId
 end
 
@@ -197,7 +206,7 @@ local function movingWith(route, place)
     for shift = -CLOCK_ERROR, CLOCK_ERROR, 0.5 do
         local x, y, map = ns.Ride.Where(route, best.start + shift, place.time, best.loop)
         local x0, y0, map0 = ns.Ride.Where(route, best.start + shift, lastPlace.time, best.loop)
-        if map == place.map and map0 == map and apart(x, y, place.x, place.y) <= ON_DECK
+        if map == place.map and map0 == map and apart(x, y, place.x, place.y) <= ns.Ride.OnDeck(route)
             and (onIt or apart(x - x0, y - y0, place.x - lastPlace.x, place.y - lastPlace.y) / gap <= MOVING_TOGETHER) then
             return true
         end
@@ -304,7 +313,9 @@ local function askForSightings(rows)
     for _, request in ipairs(ns.Messages.Requests()) do
         local wanted = {}
         for _, row in ipairs(rows) do
-            if row.estimated and (not request.flag or ns.ROUTES[row.routeId][request.flag]) then
+            local route = ns.ROUTES[row.routeId]
+            -- The tram always keeps to the server clock, so there's nothing to ask.
+            if row.estimated and route.kind ~= "tram" and (not request.flag or route[request.flag]) then
                 wanted[#wanted + 1] = row.routeId
             end
         end
@@ -322,6 +333,8 @@ local function checkAlerts(rows)
     for _, row in ipairs(rows) do
         -- On an unconfirmed route the estimate can be too far off for a 30-second warning.
         local rough = row.estimated and row.unverified
+        -- A tram comes every minute or so, too often to warn about.
+        if ns.ROUTES[row.routeId].kind == "tram" then rough = true end
         local seconds = not rough and not row.status.docked and row.status.seconds or nil
         local key = row.routeId .. ":" .. row.stopIndex
         local before = lastSeconds[key]
