@@ -70,6 +70,7 @@ Drag the window to move it. Right-click it for themes, the route line, the alert
 ## Known issues
 
 - **Not every route has been checked with a real ride yet.** The checked ones are Menethil Harbor – Southshore – Auberdine, Menethil Harbor – Theramore, Ratchet – Booty Bay, Feathermoon – Forgotten Coast, Zephras Isle – Dalaran, Stormwind Harbor – Auberdine, Rut'theran – Auberdine and Powderfuse Port – Steamwheedle Port. All were within about 3 seconds.
+- **Sharing is new.** Rides are sent, but nobody has confirmed receiving one from another Dockside user yet. If you see `[Guild]`, `[Party]` or `[Local]`, let me know.
 - **The Zephras Isle – Skywatch Plateau zeppelin could be about 25 seconds out** until you've ridden it once.
 
 ---
