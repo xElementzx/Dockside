@@ -136,3 +136,22 @@ def test_menu_matches_and_lists_daylight(addon):
     assert backs.daylight.shown is False and backs.plain.shown is True
     slash(a, "theme")
     assert "themes are daylight, forever, classic, tooltip and minimal" in printed(a)[-1]
+
+
+# Widths at our size in DaylightUI's own font, with its outline.
+NAME_WIDTHS = {"Menethil": 42, "Southshore": 57, "Auberdine": 51}
+
+
+@pytest.mark.parametrize("first", [1, 2, 3])
+def test_circuit_names_have_room_in_daylights_font(addon, first):
+    a = start(addon)
+    assert a.ns.Themes.look.fonts.quiet.size == 12
+    line = visible_rows(a)[0].line
+    route = a.ns.ROUTES[5]
+    line.Update(line, route, a.table({"lineFrom": first, "stopIndex": first, "start": 1_000_000, "loop": route.loop}), 1_000_010, 0)
+    edges = []
+    for i, name in enumerate(line.names.values()):
+        width = NAME_WIDTHS[name.text]
+        left = (0, 12 + i / 3 * (line.width - 24) - width / 2, line.width - width)[0 if i == 0 else 2 if i == 3 else 1]
+        edges.append((left, left + width))
+    assert len(edges) == 4 and all(b[0] - a_[1] >= 14 for a_, b in zip(edges, edges[1:])), edges
