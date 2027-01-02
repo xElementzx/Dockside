@@ -28,6 +28,13 @@ def test_timetable():
         assert times == pytest.approx([0, 13.966, 72.6, 84.7], abs=0.01)
 
 
+def test_predicts_a_real_ride():
+    """The far track, ridden on 2027-01-02. The front and back cars run 0.4 s either side."""
+    r = ROUTES[FAR]
+    late = (1798849828.626 % (2 ** 32 / 1000) - r["clockOffset"]) % r["loop"]
+    assert min(late, r["loop"] - late) < 1
+
+
 def test_one_leaves_each_station_every_72_seconds_or_so():
     for station in ("Ironforge", "Stormwind"):
         leaves = sorted((r["clockOffset"] + s["depart"]) % r["loop"]
